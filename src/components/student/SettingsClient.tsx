@@ -134,7 +134,7 @@ export function SettingsClient({
                   {pinError}
                 </p>
               )}
-              <Button type="submit" disabled={pinBusy}>
+              <Button type="submit" variant="primary" disabled={pinBusy}>
                 {t(lang, 'Save PIN')}
               </Button>
             </form>

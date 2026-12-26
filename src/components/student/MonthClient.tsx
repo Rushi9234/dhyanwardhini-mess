@@ -41,11 +41,11 @@ export function MonthClient({
 
   return (
     <StudentShell lang={lang}>
-      <div className="pt-3 flex items-center justify-between gap-2.5 flex-wrap">
+      <div className="pt-3 flex items-center justify-between gap-2.5">
         <h1 className="wide-h1">
           {formatDate(labelDate, lang, { month: 'long', year: 'numeric' })}
         </h1>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Link
             href={`/month?m=${monthOffset - 1}`}
             aria-label={t(lang, 'Previous month')}

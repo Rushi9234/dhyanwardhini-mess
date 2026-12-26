@@ -328,7 +328,7 @@ export function MembersClient({
               {t(lang, 'No student matches that search.')}
             </p>
           ) : (
-            <div className="max-h-[520px] overflow-y-auto">
+            <div className="min-[900px]:max-h-[600px] min-[900px]:overflow-y-auto">
               {filtered.map((m) => {
                 const pending = Math.max(0, m.monthly_fee - m.fees_paid);
                 return (
@@ -343,7 +343,7 @@ export function MembersClient({
                       <div className="font-medium flex items-center gap-1.5 flex-wrap">
                         <span>{m.name}</span>
                         {m.is_admin && (
-                          <span className="tag bg-[var(--sun)] text-[var(--on)]">
+                          <span className="inline-block rounded-[8px] px-2.5 py-0.5 text-[13px] font-bold bg-[var(--sun)] text-[var(--on)]">
                             {t(lang, 'Admin')}
                           </span>
                         )}

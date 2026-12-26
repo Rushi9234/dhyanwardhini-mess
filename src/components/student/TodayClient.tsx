@@ -301,7 +301,7 @@ export function TodayClient({
       </div>
 
       {feeReminder && !feeDismissed && (
-        <Card className="border-[var(--red)] bg-[var(--redbg)] flex items-center justify-between gap-3">
+        <Card className="w-full border-[var(--red)] bg-[var(--redbg)] flex items-center justify-between gap-3">
           <p className="font-bold text-[var(--red)]">
             {t(
               lang,
@@ -343,9 +343,9 @@ export function TodayClient({
             return (
               <div
                 key={d}
-                className="grid grid-cols-[minmax(0,1fr)_88px_88px] min-[420px]:grid-cols-[minmax(0,1fr)_96px_96px] gap-2 items-center py-2 border-t border-[var(--line)]"
+                className="grid grid-cols-[minmax(0,1fr)_82px_82px] min-[420px]:grid-cols-[minmax(0,1fr)_96px_96px] gap-2 items-center py-2 border-t border-[var(--line)]"
               >
-                <span className="font-medium">
+                <span className="font-medium whitespace-nowrap truncate">
                   {idx === 0 ? t(lang, 'Tomorrow') : formatShortDate(d, lang)}
                 </span>
 

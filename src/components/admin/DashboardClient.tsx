@@ -264,8 +264,8 @@ export function DashboardClient({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button onClick={handleCopyReport}>
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+          <Button className="w-full sm:w-auto" onClick={handleCopyReport}>
             {t(
               lang,
               data.selectedDate === data.today
@@ -273,7 +273,7 @@ export function DashboardClient({
                 : "Copy this day's report"
             )}
           </Button>
-          <Button variant="primary" onClick={handleDownloadCsv}>
+          <Button className="w-full sm:w-auto" variant="primary" onClick={handleDownloadCsv}>
             {t(lang, 'Download CSV')}
           </Button>
         </div>
@@ -293,8 +293,17 @@ export function DashboardClient({
           <Card className="grid gap-3">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div>
-                <h2>{t(lang, 'Lunch absentees')} &amp; {t(lang, 'Dinner absentees')}</h2>
-                <p className="text-[var(--soft)] text-[14px]">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-[18px]">
+                    <span className="w-3 h-3 rounded-[3px] bg-[var(--lunch)] inline-block" />
+                    {t(lang, 'Lunch absentees')}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-bold text-[18px]">
+                    <span className="w-3 h-3 rounded-[3px] bg-[var(--dinner)] inline-block" />
+                    {t(lang, 'Dinner absentees')}
+                  </span>
+                </div>
+                <p className="text-[var(--soft)] text-[14px] mt-0.5">
                   {t(lang, 'Tap a day to open it above.')}
                 </p>
               </div>
@@ -430,7 +439,7 @@ export function DashboardClient({
       <Card className="grid gap-3">
         <h2>{t(lang, 'Export records')}</h2>
         <div className="flex items-end gap-2.5 flex-wrap">
-          <label className="grid gap-1 font-medium">
+          <label className="grid gap-1 font-medium w-full sm:w-auto">
             {t(lang, 'Month')}
             <input
               type="month"
@@ -438,16 +447,16 @@ export function DashboardClient({
               onChange={(e) => {
                 if (e.target.value) setExportMonth(e.target.value);
               }}
-              className="min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px] w-auto"
+              className="min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px] w-full sm:w-auto"
             />
           </label>
-          <Button variant="primary" onClick={handleDownloadMonthlyCsv}>
+          <Button className="w-full sm:w-auto" variant="primary" onClick={handleDownloadMonthlyCsv}>
             {t(lang, 'Download monthly Excel (CSV)')}
           </Button>
-          <Button onClick={handleDownloadMembersFeesCsv}>
+          <Button className="w-full sm:w-auto" onClick={handleDownloadMembersFeesCsv}>
             {t(lang, 'Download all members & fees (CSV)')}
           </Button>
-          <Button onClick={handleDownloadBackup}>
+          <Button className="w-full sm:w-auto" onClick={handleDownloadBackup}>
             {t(lang, 'Download local backup (JSON)')}
           </Button>
         </div>
