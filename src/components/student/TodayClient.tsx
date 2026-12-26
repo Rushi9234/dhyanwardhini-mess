@@ -286,7 +286,7 @@ export function TodayClient({
       {feeReminder && !feeDismissed && (
         <div
           role="alert"
-          className="fixed top-4 right-4 left-4 sm:left-auto sm:max-w-[420px] z-50 rounded-[14px] border-2 border-[var(--red)] bg-[var(--card)] shadow-2xl p-3.5 flex items-center justify-between gap-3"
+          className="fixed bottom-[78px] min-[900px]:bottom-6 right-4 left-4 sm:left-auto sm:max-w-[420px] z-40 rounded-[14px] border-2 border-[var(--red)] bg-[var(--card)] shadow-2xl p-3.5 flex items-center justify-between gap-3"
         >
           <p className="font-bold text-[15px] text-[var(--red)]">
             {t(
