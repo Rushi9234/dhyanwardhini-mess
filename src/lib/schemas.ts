@@ -13,7 +13,7 @@ export const pinSchema = z
   .regex(/^\d{6}$/, 'PIN must be 6 digits');
 
 export const loginSchema = z.object({
-  id: z.coerce.number().int().positive(),
+  id: z.coerce.number().int().min(0),
   pin: pinSchema,
 });
 
@@ -53,7 +53,7 @@ export const memberCreateSchema = z.object({
 });
 
 export const memberUpdateSchema = z.object({
-  id: z.coerce.number().int().positive(),
+  id: z.coerce.number().int().min(0),
   name: z.string().trim().min(1).max(80),
   room: z.string().trim().max(40).default(''),
   monthlyFee: z.coerce.number().int().min(0).max(100000).default(0),

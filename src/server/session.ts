@@ -24,7 +24,13 @@ function getSecretKey(): Uint8Array {
     return new TextEncoder().encode(raw);
   }
   if (!globalThis.__ephemeralSessionSecret) {
-    globalThis.__ephemeralSessionSecret = crypto.randomBytes(48);
+    const seed =
+      process.env.VERCEL_PROJECT_ID ||
+      'dhyanwardhini-demo-session-fallback';
+    globalThis.__ephemeralSessionSecret = crypto
+      .createHash('sha256')
+      .update(seed)
+      .digest();
   }
   return globalThis.__ephemeralSessionSecret;
 }

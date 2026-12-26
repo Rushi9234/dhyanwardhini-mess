@@ -88,12 +88,37 @@ function createInitialDb(): DemoDatabase {
 
   const envPin = process.env.DEMO_STUDENT_PIN?.trim();
   const envAdminPw = process.env.DEMO_ADMIN_PASSWORD?.trim();
-  const hasEnvCreds = Boolean(envPin && /^\d{6}$/.test(envPin) && envAdminPw && envAdminPw.length >= 6);
+  const defaultPin = envPin && /^\d{6}$/.test(envPin) ? envPin : '123456';
+  const defaultAdminPw = envAdminPw && envAdminPw.length >= 6 ? envAdminPw : 'admin123';
 
-  const pinHash = hasEnvCreds ? bcrypt.hashSync(envPin!, 10) : '';
-  const adminHash = hasEnvCreds ? bcrypt.hashSync(envAdminPw!, 10) : '';
+  const pinHash = bcrypt.hashSync(defaultPin, 10);
+  const demoZeroPinHash = defaultPin === '123456' ? pinHash : bcrypt.hashSync('123456', 10);
+  const adminHash = bcrypt.hashSync(defaultAdminPw, 10);
 
-  const students: StudentRow[] = SAMPLE_NAMES.map((name, idx) => {
+  const demoUser: StudentRow = {
+    id: 0,
+    name: 'Demo Student',
+    room: 'D-101',
+    pin_hash: demoZeroPinHash,
+    must_change_pin: false,
+    session_version: 1,
+    lang: 'en',
+    join_date: joinDate,
+    left_date: null,
+    is_admin: true,
+    monthly_fee: 3000,
+    fees_paid: 1500,
+    fee_due_date: addDays(today, 1),
+    phone: '9800000000',
+    email: 'demo@mess.local',
+    last_renewal_date: addDays(today, -30),
+    notices_read_at: nowIso,
+    created_at: nowIso,
+  };
+
+  const students: StudentRow[] = [
+    demoUser,
+    ...SAMPLE_NAMES.map((name, idx): StudentRow => {
     const id = idx + 1;
     const isAdmin = id === 1 || id === 13;
     const monthlyFee = 3000;
@@ -125,7 +150,8 @@ function createInitialDb(): DemoDatabase {
       notices_read_at: nowIso,
       created_at: nowIso,
     };
-  });
+  }),
+  ];
 
   const absences: AbsenceRow[] = [];
   for (let offset = -45; offset <= 1; offset++) {
@@ -133,7 +159,7 @@ function createInitialDb(): DemoDatabase {
     const wd = weekdayIndex(d);
     for (const s of students) {
       for (const meal of ['lunch', 'dinner'] as Meal[]) {
-        if (s.id === 13 && (d === today || d === addDays(today, 1))) continue;
+        if ((s.id === 0 || s.id === 13) && (d === today || d === addDays(today, 1))) continue;
         const threshold =
           (wd === 0 ? 0.24 : wd === 6 ? 0.17 : 0.07) +
           (meal === 'dinner' ? 0.03 : 0) +
@@ -152,6 +178,8 @@ function createInitialDb(): DemoDatabase {
   }
   const futureLeave = addDays(today, 4);
   absences.push(
+    { student_id: 0, meal_date: futureLeave, meal: 'lunch', marked_by: 'student', created_at: nowIso },
+    { student_id: 0, meal_date: futureLeave, meal: 'dinner', marked_by: 'student', created_at: nowIso },
     { student_id: 13, meal_date: futureLeave, meal: 'lunch', marked_by: 'student', created_at: nowIso },
     { student_id: 13, meal_date: futureLeave, meal: 'dinner', marked_by: 'student', created_at: nowIso }
   );
@@ -165,8 +193,8 @@ function createInitialDb(): DemoDatabase {
   }
 
   return {
-    initialized: hasEnvCreds,
-    nextStudentId: students.length + 1,
+    initialized: true,
+    nextStudentId: SAMPLE_NAMES.length + 1,
     nextNoticeId: 2,
     nextAuditId: 1,
     students,

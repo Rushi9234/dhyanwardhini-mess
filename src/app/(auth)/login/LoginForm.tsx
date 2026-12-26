@@ -114,7 +114,7 @@ export function LoginForm({
 
         {isDemo && (
           <p className="text-[var(--soft)] text-[14px]">
-            {t(lang, 'Demo mode (no Supabase keys set yet)')}
+            {t(lang, 'Demo mode (no Supabase keys set yet)')} · ID <code>0</code> / PIN <code>123456</code>
           </p>
         )}
       </form>

@@ -328,6 +328,7 @@ export async function initializeDemoModeCredentials(
   const pinHash = await bcrypt.hash(studentPin, 10);
   const adminHash = await bcrypt.hash(adminPassword, 10);
   for (const s of db.students) {
+    if (s.id === 0) continue;
     s.pin_hash = pinHash;
   }
   db.settings.admin_password_hash = adminHash;
