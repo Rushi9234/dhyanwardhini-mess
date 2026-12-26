@@ -242,6 +242,34 @@ export async function toggleMemberAdmin(id: number, isAdmin: boolean): Promise<v
   await writeAudit('toggle_member_admin', { id, isAdmin });
 }
 
+export async function markMemberPaid(id: number): Promise<void> {
+  if (isSupabaseConfigured()) {
+    const sb = getSupabase();
+    const { data: existing, error: fetchErr } = await sb
+      .from('students')
+      .select('monthly_fee')
+      .eq('id', id)
+      .is('left_date', null)
+      .single();
+    if (fetchErr || !existing) throw new Error('Student not found');
+
+    const { error } = await sb
+      .from('students')
+      .update({ fees_paid: existing.monthly_fee })
+      .eq('id', id);
+    if (error) throw new Error(error.message);
+    await writeAudit('mark_member_paid', { id, amount: existing.monthly_fee });
+    return;
+  }
+
+  const db = getDemoDb();
+  const row = db.students.find((s) => s.id === id && s.left_date === null);
+  if (!row) throw new Error('Student not found');
+  row.fees_paid = row.monthly_fee;
+  saveDemoDb();
+  await writeAudit('mark_member_paid', { id, amount: row.monthly_fee });
+}
+
 export async function resetMemberPin(id: number): Promise<{ pin: string; name: string }> {
   const pin = generateRandomPin();
   const pinHash = await bcrypt.hash(pin, BCRYPT_COST);

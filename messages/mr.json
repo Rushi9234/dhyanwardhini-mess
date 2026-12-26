@@ -227,5 +227,14 @@
   "Dismiss": "बंद करा",
   "You do not have admin access.": "तुम्हाला अ‍ॅडमिन परवानगी नाही.",
   "Export records": "रेकॉर्ड डाउनलोड करा",
-  "Month": "महिना"
+  "Month": "महिना",
+  "Fees collected": "एकूण जमा शुल्क",
+  "Due soon / overdue": "लवकरच देय / थकीत",
+  "Mark paid": "भरणा नोंदवा",
+  "All": "सर्व",
+  "Admins": "अ‍ॅडमिन",
+  "Due {d}": "अंतिम तारीख {d}",
+  "Lunch (Absent)": "दुपार (गैरहजर)",
+  "Dinner (Absent)": "रात्री (गैरहजर)",
+  "Marked paid": "भरणा नोंदवला"
 }

@@ -227,5 +227,14 @@
   "Dismiss": "Dismiss",
   "You do not have admin access.": "You do not have admin access.",
   "Export records": "Export records",
-  "Month": "Month"
+  "Month": "Month",
+  "Fees collected": "Fees collected",
+  "Due soon / overdue": "Due soon / overdue",
+  "Mark paid": "Mark paid",
+  "All": "All",
+  "Admins": "Admins",
+  "Due {d}": "Due {d}",
+  "Lunch (Absent)": "Lunch (Absent)",
+  "Dinner (Absent)": "Dinner (Absent)",
+  "Marked paid": "Marked paid"
 }

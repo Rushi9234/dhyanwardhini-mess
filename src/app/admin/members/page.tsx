@@ -4,10 +4,19 @@ import { getNextStudentIdPreview, listActiveMembers } from '@/server/members';
 import { requireAdmin } from '@/server/session';
 import { MembersClient } from '@/components/admin/MembersClient';
 
-export default async function AdminMembersPage() {
+export default async function AdminMembersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ filter?: string }>;
+}) {
   const { student } = await requireAdmin();
   const cookieStore = await cookies();
   const lang = normalizeLang(cookieStore.get('lang')?.value ?? student.lang);
+  const params = await searchParams;
+  const initialFilter =
+    params.filter === 'pending' || params.filter === 'admins'
+      ? params.filter
+      : 'all';
 
   const [members, nextIdPreview] = await Promise.all([
     listActiveMembers(),
@@ -19,6 +28,7 @@ export default async function AdminMembersPage() {
       lang={lang}
       members={members}
       nextIdPreview={nextIdPreview}
+      initialFilter={initialFilter}
     />
   );
 }

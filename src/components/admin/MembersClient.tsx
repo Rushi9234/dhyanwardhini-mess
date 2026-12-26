@@ -6,6 +6,7 @@ import { AdminShell } from './AdminShell';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
+import { Segmented } from '@/components/ui/Segmented';
 import { useToast } from '@/components/ui/Toast';
 import { t, type Lang } from '@/lib/i18n';
 import type { MemberSummary } from '@/server/members';
@@ -14,6 +15,7 @@ import {
   deleteMemberAction,
   downloadMembersFeesCsvAction,
   importMembersCsvAction,
+  markMemberPaidAction,
   resetMemberPinAction,
   toggleMemberAdminAction,
   undoDeleteMemberAction,
@@ -24,15 +26,18 @@ export function MembersClient({
   lang,
   members,
   nextIdPreview,
+  initialFilter = 'all',
 }: {
   lang: Lang;
   members: MemberSummary[];
   nextIdPreview: number;
+  initialFilter?: 'all' | 'pending' | 'admins';
 }) {
   const router = useRouter();
   const { showToast } = useToast();
   const [isPending, startTransition] = useTransition();
 
+  const [filter, setFilter] = useState<'all' | 'pending' | 'admins'>(initialFilter);
   const [query, setQuery] = useState('');
   const [newName, setNewName] = useState('');
   const [newRoom, setNewRoom] = useState('');
@@ -61,14 +66,17 @@ export function MembersClient({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return members;
-    return members.filter(
-      (m) =>
+    return members.filter((m) => {
+      if (filter === 'pending' && m.monthly_fee - m.fees_paid <= 0) return false;
+      if (filter === 'admins' && !m.is_admin) return false;
+      if (!q) return true;
+      return (
         String(m.id).includes(q) ||
         m.name.toLowerCase().includes(q) ||
         m.room.toLowerCase().includes(q)
-    );
-  }, [members, query]);
+      );
+    });
+  }, [members, query, filter]);
 
   const parsedCsvPreview = useMemo(() => {
     return csvRaw
@@ -140,6 +148,12 @@ export function MembersClient({
   const handleToggleAdmin = async (m: MemberSummary) => {
     await toggleMemberAdminAction(m.id, !m.is_admin);
     showToast(t(lang, 'Saved'));
+    startTransition(() => router.refresh());
+  };
+
+  const handleMarkPaid = async (m: MemberSummary) => {
+    await markMemberPaidAction(m.id);
+    showToast(t(lang, 'Marked paid'));
     startTransition(() => router.refresh());
   };
 
@@ -312,6 +326,17 @@ export function MembersClient({
         </Card>
 
         <Card className="grid gap-3">
+          <Segmented
+            ariaLabel={t(lang, 'Members')}
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: t(lang, 'All') },
+              { value: 'pending', label: t(lang, 'Fees pending') },
+              { value: 'admins', label: t(lang, 'Admins') },
+            ]}
+          />
+
           <label className="grid gap-1 font-medium">
             {t(lang, 'Search by ID, name or room')}
             <input
@@ -359,6 +384,15 @@ export function MembersClient({
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap">
+                      {pending > 0 && (
+                        <Button
+                          variant="primary"
+                          disabled={isPending}
+                          onClick={() => handleMarkPaid(m)}
+                        >
+                          {t(lang, 'Mark paid')}
+                        </Button>
+                      )}
                       <Button
                         onClick={() => {
                           setEditing(m);

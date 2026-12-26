@@ -1,0 +1,25 @@
+npm notice run dhyanwardhini-mess@0.1.0 lint
+npm notice run eslint
+npm notice run dhyanwardhini-mess@0.1.0 npx
+npm notice run 'tsc' --noEmit
+npm notice run dhyanwardhini-mess@0.1.0 test
+npm notice run vitest run
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/antigravity[39m
+
+ [32m✓[39m tests/lib.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m tests/server.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 3073[2mms[22m[39m
+   [32m✓[39m server auth, deadlines, and counts [2m(5)[22m
+     [33m[2m✓[22m[39m rejects wrong PIN and locks out after 5 failed attempts[33m 803[2mms[22m[39m
+     [33m[2m✓[22m[39m invalidates old cookie after PIN reset or student deletion[33m 1394[2mms[22m[39m
+     [33m[2m✓[22m[39m enforces admin session and rejects student without admin cookie[33m 438[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m12 passed[39m[22m[90m (12)[39m
+[2m   Start at [22m 18:14:46
+[2m   Duration [22m 3.56s[2m (tests 88%, transform 7%, import 5%)[22m
+
+[main 95c7346] fix: use os.tmpdir() for demo-store persistence on Windows
+ 2 files changed, 5 insertions(+), 2 deletions(-)
+To https://github.com/Rushi9234/dhyanwardhini-mess.git
+   e60e834..95c7346  main -> main

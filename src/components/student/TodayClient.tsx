@@ -334,6 +334,11 @@ export function TodayClient({
         </div>
 
         <div className="grid">
+          <div className="grid grid-cols-[minmax(0,1fr)_82px_82px] min-[420px]:grid-cols-[minmax(0,1fr)_96px_96px] gap-2 pb-1.5 text-[13px] font-bold text-[var(--soft)] text-center">
+            <span className="text-left">{t(lang, 'Date')}</span>
+            <span>{t(lang, 'Lunch')}</span>
+            <span>{t(lang, 'Dinner')}</span>
+          </div>
           {nextDays.map((d, idx) => {
             const lunchClosed = closureSet.has(`${d}|lunch`);
             const dinnerClosed = closureSet.has(`${d}|dinner`);

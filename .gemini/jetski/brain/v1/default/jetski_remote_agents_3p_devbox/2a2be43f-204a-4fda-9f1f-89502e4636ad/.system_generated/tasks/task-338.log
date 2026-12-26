@@ -1,0 +1,16 @@
+npm notice run dhyanwardhini-mess@0.1.0 lint
+npm notice run eslint
+npm notice run dhyanwardhini-mess@0.1.0 npx
+npm notice run 'tsc' --noEmit
+Rushi9234/dhyanwardhini-mess/src/app/(student)/settings/page.tsx(12,6): error TS2739: Type '{ lang: Lang; studentId: number; name: string; room: string; }' is missing the following properties from type '{ lang: Lang; studentId: number; name: string; room: string; isAdmin: boolean; feesPaid: number; feesPending: number; }': isAdmin, feesPaid, feesPending
+Rushi9234/dhyanwardhini-mess/src/server/demo-store.ts(80,7): error TS2403: Subsequent variable declarations must have the same type.  Variable '__demoDb' must be of type 'DemoDatabase | undefined', but here has type 'DemoDatabase | undefined'.
+Rushi9234/dhyanwardhini-mess/src/server/demo-store.ts(186,7): error TS2322: Type 'import("/home/antigravity/Rushi9234/dhyanwardhini-mess/src/server/demo-store").DemoDatabase' is not assignable to type 'import("/home/antigravity/src/server/demo-store").DemoDatabase'.
+  Types of property 'students' are incompatible.
+    Type 'import("/home/antigravity/Rushi9234/dhyanwardhini-mess/src/server/types").StudentRow[]' is not assignable to type 'import("/home/antigravity/src/server/types").StudentRow[]'.
+      Type 'StudentRow' is missing the following properties from type 'StudentRow': is_admin, monthly_fee, fees_paid, fee_due_date
+Rushi9234/dhyanwardhini-mess/src/server/demo-store.ts(187,7): error TS2322: Type 'DemoDatabase | undefined' is not assignable to type 'DemoDatabase'.
+  Type 'undefined' is not assignable to type 'DemoDatabase'.
+Rushi9234/dhyanwardhini-mess/src/server/demo-store.ts(193,3): error TS2322: Type 'import("/home/antigravity/Rushi9234/dhyanwardhini-mess/src/server/demo-store").DemoDatabase' is not assignable to type 'import("/home/antigravity/src/server/demo-store").DemoDatabase'.
+  Types of property 'students' are incompatible.
+    Type 'import("/home/antigravity/Rushi9234/dhyanwardhini-mess/src/server/types").StudentRow[]' is not assignable to type 'import("/home/antigravity/src/server/types").StudentRow[]'.
+      Type 'StudentRow' is missing the following properties from type 'StudentRow': is_admin, monthly_fee, fees_paid, fee_due_date

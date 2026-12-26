@@ -17,6 +17,7 @@ import {
   createMember,
   deleteMember,
   importMembersCsv,
+  markMemberPaid,
   resetMemberPin,
   toggleMemberAdmin,
   undoDeleteMember,
@@ -127,6 +128,16 @@ export async function toggleMemberAdminAction(id: number, isAdmin: boolean) {
   await requireAdminApi();
   await toggleMemberAdmin(id, isAdmin);
   revalidatePath('/admin/members');
+  revalidatePath('/settings');
+  return { ok: true as const };
+}
+
+export async function markMemberPaidAction(id: number) {
+  await requireAdminApi();
+  await markMemberPaid(id);
+  revalidatePath('/admin/members');
+  revalidatePath('/admin');
+  revalidatePath('/');
   revalidatePath('/settings');
   return { ok: true as const };
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Bar,
@@ -435,6 +436,29 @@ export function DashboardClient({
           </div>
         </>
       )}
+
+      <Card className="flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex items-center gap-6 flex-wrap">
+          <div>
+            <div className="text-[14px] text-[var(--soft)]">{t(lang, 'Fees collected')}</div>
+            <div className="num text-[28px] font-bold">₹{data.feeSummary.collected}</div>
+          </div>
+          <div>
+            <div className="text-[14px] text-[var(--soft)]">{t(lang, 'Fees pending')}</div>
+            <div className="num text-[28px] font-bold text-[var(--red)]">₹{data.feeSummary.pending}</div>
+          </div>
+          <div>
+            <div className="text-[14px] text-[var(--soft)]">{t(lang, 'Due soon / overdue')}</div>
+            <div className="num text-[28px] font-bold">{data.feeSummary.dueSoonCount}</div>
+          </div>
+        </div>
+        <Link
+          href="/admin/members?filter=pending"
+          className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-[10px] font-bold text-[16px] bg-[var(--steel)] text-[var(--ink)] no-underline w-full sm:w-auto"
+        >
+          {t(lang, 'Members')} →
+        </Link>
+      </Card>
 
       <Card className="grid gap-3">
         <h2>{t(lang, 'Export records')}</h2>

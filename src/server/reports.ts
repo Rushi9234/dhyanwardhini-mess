@@ -1,5 +1,5 @@
 import 'server-only';
-import { addDays, istNowParts, istToday, weekdayIndex } from '@/lib/dates';
+import { addDays, diffDays, istNowParts, istToday, weekdayIndex } from '@/lib/dates';
 import { parseIds } from '@/lib/parse-ids';
 import { getSupabase, isSupabaseConfigured } from './db';
 import { demoAdminSetAbsence, demoDailyCounts, getDemoDb } from './demo-store';
@@ -43,6 +43,11 @@ export interface DashboardData {
     room: string;
     meals: number;
   }[];
+  feeSummary: {
+    collected: number;
+    pending: number;
+    dueSoonCount: number;
+  };
   hasData: boolean;
 }
 
@@ -327,6 +332,36 @@ export async function getDashboardData(
 
   const hasData = chartDays.some((c) => c.lunchAbsent > 0 || c.dinnerAbsent > 0) || dayLunch.total > 0;
 
+  let collected = 0;
+  let pending = 0;
+  let dueSoonCount = 0;
+
+  if (isSupabaseConfigured()) {
+    const sb = getSupabase();
+    const { data: feeRows } = await sb
+      .from('students')
+      .select('monthly_fee, fees_paid, fee_due_date')
+      .is('left_date', null);
+    for (const r of feeRows ?? []) {
+      collected += r.fees_paid ?? 0;
+      const pend = Math.max(0, (r.monthly_fee ?? 0) - (r.fees_paid ?? 0));
+      pending += pend;
+      if (pend > 0 && r.fee_due_date && diffDays(today, r.fee_due_date) <= 2) {
+        dueSoonCount++;
+      }
+    }
+  } else {
+    for (const s of getDemoDb().students) {
+      if (s.left_date !== null) continue;
+      collected += s.fees_paid;
+      const pend = Math.max(0, s.monthly_fee - s.fees_paid);
+      pending += pend;
+      if (pend > 0 && s.fee_due_date && diffDays(today, s.fee_due_date) <= 2) {
+        dueSoonCount++;
+      }
+    }
+  }
+
   return {
     today,
     selectedDate,
@@ -345,6 +380,7 @@ export async function getDashboardData(
     chartDays,
     weekdayAverages,
     topAbsentStudents,
+    feeSummary: { collected, pending, dueSoonCount },
     hasData,
   };
 }
