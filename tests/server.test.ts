@@ -42,12 +42,14 @@ import { deleteMember, resetMemberPin } from '@/server/members';
 import { istToday, addDays } from '@/lib/dates';
 
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 describe('server auth, deadlines, and counts', () => {
   beforeEach(async () => {
     cookieJar.clear();
     globalThis.__demoDb = undefined;
-    try { fs.unlinkSync('/tmp/dhyanwardhini-demo.json'); } catch {}
+    try { fs.unlinkSync(path.join(os.tmpdir(), 'dhyanwardhini-demo.json')); } catch {}
     const db = getDemoDb();
     db.initialized = false;
     await initializeDemoModeCredentials('654321', 'secretpw1');

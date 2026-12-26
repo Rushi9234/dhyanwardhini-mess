@@ -1,5 +1,6 @@
 import 'server-only';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import bcrypt from 'bcryptjs';
 import { addDays, diffDays, istNowParts, istToday, weekdayIndex } from '@/lib/dates';
@@ -41,7 +42,7 @@ export interface DemoDatabase {
   auditLog: AuditEntry[];
 }
 
-const DEMO_FILE = path.join('/tmp', 'dhyanwardhini-demo.json');
+const DEMO_FILE = path.join(os.tmpdir(), 'dhyanwardhini-demo.json');
 
 const SAMPLE_NAMES = [
   'Aarav Kulkarni', 'Sneha Deshmukh', 'Rohan Pawar', 'Pooja Shinde', 'Aditya Joshi',
