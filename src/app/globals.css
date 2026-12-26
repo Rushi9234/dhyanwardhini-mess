@@ -1,26 +1,219 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #ffffff;
+  --card: #ffffff;
+  --ink: #2a0f12;
+  --soft: #6d5557;
+  --line: #e2dcda;
+  --steel: #f1f2f2;
+  --sun: #f9bc15;
+  --on: #2a0f12;
+  --red: #c4221a;
+  --redbg: #fde6e2;
+  --lunch: #e6a100;
+  --dinner: #6b1c32;
+  --btn: #2a0f12;
+  --onbtn: #ffffff;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@supports (color: light-dark(red, red)) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: light dark;
+    --bg: light-dark(#ffffff, #1d0e10);
+    --card: light-dark(#ffffff, #2b181a);
+    --ink: light-dark(#2a0f12, #fbeee6);
+    --soft: light-dark(#6d5557, #c9b1ac);
+    --line: light-dark(#e2dcda, #4a3032);
+    --steel: light-dark(#f1f2f2, #372224);
+    --sun: light-dark(#f9bc15, #dc9f0c);
+    --on: #2a0f12;
+    --red: light-dark(#c4221a, #ff8a7c);
+    --redbg: light-dark(#fde6e2, #4d1c1a);
+    --lunch: light-dark(#e6a100, #f2b52a);
+    --dinner: light-dark(#6b1c32, #e79bab);
+    --btn: light-dark(#2a0f12, #fbeee6);
+    --onbtn: light-dark(#ffffff, #2a0f12);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-steel: var(--steel);
+  --color-sun: var(--sun);
+  --color-on: var(--on);
+  --color-red: var(--red);
+  --color-redbg: var(--redbg);
+  --color-lunch: var(--lunch);
+  --color-dinner: var(--dinner);
+  --color-btn: var(--btn);
+  --color-onbtn: var(--onbtn);
+  --font-display: var(--font-baloo), var(--font-mukta), system-ui, sans-serif;
+  --font-sans: var(--font-mukta), system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  html,
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-mukta), system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  .num {
+    font-family: var(--font-baloo), var(--font-mukta), system-ui, sans-serif;
+    line-height: 1.1;
+    margin: 0;
+  }
+
+  h1 {
+    font-size: 36px;
+    font-weight: 700;
+  }
+
+  @media (min-width: 900px) {
+    .hero h1,
+    .wide-h1 {
+      font-size: 48px;
+    }
+  }
+
+  h2 {
+    font-size: 23px;
+    font-weight: 700;
+  }
+
+  h3 {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    font-size: 16px;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Prototype component classes */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+}
+
+.meal-card {
+  display: grid;
+  gap: 12px;
+  box-shadow: 0 6px 18px #2a0f1218;
+}
+
+.food {
+  transition: opacity 0.35s, transform 0.35s;
+  transform-origin: 110px 110px;
+}
+
+.gone .food {
+  opacity: 0;
+  transform: scale(0.7);
+}
+
+.tag {
+  border-radius: 8px;
+  padding: 2px 10px;
+  background: var(--steel);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.cal-cell {
+  padding: 5px 0;
+  border-radius: 8px;
+  background: var(--steel);
+}
+
+.cal-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 9px;
+  margin: 0 1px;
+}
+
+.cal-dot-lunch {
+  background: var(--lunch);
+}
+
+.cal-dot-dinner {
+  background: var(--dinner);
+}
+
+.cal-dot-absent {
+  background: none !important;
+  border: 2px solid var(--red);
+}
+
+.cal-dot-none {
+  background: var(--line) !important;
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 7px;
+}
+
+.lh {
+  background: var(--sun);
+  overflow: hidden;
+  padding-top: 8px;
+  margin-bottom: 18px;
+}
+
+.lh svg {
+  display: block;
+  width: min(560px, 100%);
+  margin: auto;
 }

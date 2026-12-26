@@ -1,0 +1,7 @@
+npm notice run dhyanwardhini-mess@0.1.0 lint
+npm notice run eslint
+npm notice run dhyanwardhini-mess@0.1.0 npx
+npm notice run 'tsc' --noEmit
+.next/types/validator.ts(47,39): error TS2307: Cannot find module '../../src/app/page.js' or its corresponding type declarations.
+.next/types/validator.ts(55,69): error TS2344: Type '__InvalidParamMatchingKeys' does not satisfy the constraint 'never'.
+  Type 'string' is not assignable to type 'never'.

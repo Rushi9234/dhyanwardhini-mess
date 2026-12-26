@@ -1,0 +1,27 @@
+'Log files:
+/home/antigravity/.npm/_logs/2026-12-26T17_23_46_143Z-debug-0.log
+
+# npm resolution error report
+
+While resolving: vitest@5.1.2
+Found: @types/node@20.19.43
+node_modules/@types/node
+  dev @types/node@"^20" from the root project
+  peerOptional @types/node@"^20.19.0 || >=22.12.0" from vite@8.4.6
+  node_modules/vite
+    peer vite@"^6.4.0 || ^7.0.0 || ^8.0.0" from vitest@5.1.2
+    node_modules/vitest
+      dev vitest@"*" from the root project
+
+Could not resolve dependency:
+peerOptional @types/node@"^22.0.0 || >=24.0.0" from vitest@5.1.2
+node_modules/vitest
+  dev vitest@"*" from the root project
+
+Conflicting peer dependency: @types/node@26.6.12
+node_modules/@types/node
+  peerOptional @types/node@"^22.0.0 || >=24.0.0" from vitest@5.1.2
+  node_modules/vitest
+    dev vitest@"*" from the root project
+
+Fix the upstream dependency conflict, or retry this command with --force or --legacy-peer-deps to accept an incorrect (and potentially broken) dependency resolution.

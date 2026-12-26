@@ -1,0 +1,217 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import {
+  adminMarkSchema,
+  adminPasswordSchema,
+  closureToggleSchema,
+  deadlinesSchema,
+  memberCreateSchema,
+  memberUpdateSchema,
+  menuSaveSchema,
+  ymdSchema,
+} from '@/lib/schemas';
+import { leaveAdmin } from '@/server/auth';
+import {
+  createMember,
+  deleteMember,
+  importMembersCsv,
+  resetMemberPin,
+  undoDeleteMember,
+  updateMember,
+} from '@/server/members';
+import {
+  changeAdminPassword,
+  saveMenu,
+  toggleClosure,
+  updateDeadlines,
+} from '@/server/menu';
+import {
+  adminMarkAbsences,
+  generateDayCsv,
+  previewMarkIds,
+} from '@/server/reports';
+import { requireAdminApi } from '@/server/session';
+import type { Meal } from '@/server/types';
+
+export async function leaveAdminAction(): Promise<void> {
+  await leaveAdmin();
+  redirect('/');
+}
+
+export async function previewMarkIdsAction(rawIds: string) {
+  await requireAdminApi();
+  return previewMarkIds(rawIds);
+}
+
+export async function adminMarkAction(input: {
+  rawIds: string;
+  date: string;
+  meals: Meal[];
+  absent: boolean;
+}) {
+  await requireAdminApi();
+  const parsed = adminMarkSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false as const, error: 'Invalid input' };
+  }
+  const res = await adminMarkAbsences(
+    parsed.data.rawIds,
+    parsed.data.date,
+    parsed.data.meals,
+    parsed.data.absent
+  );
+  revalidatePath('/admin');
+  revalidatePath('/admin/mark');
+  return { ok: true as const, ...res };
+}
+
+export async function createMemberAction(input: {
+  name: string;
+  room: string;
+}) {
+  await requireAdminApi();
+  const parsed = memberCreateSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false as const, error: 'Enter the name.' };
+  }
+  const res = await createMember(parsed.data.name, parsed.data.room);
+  revalidatePath('/admin/members');
+  revalidatePath('/admin');
+  return { ok: true as const, ...res };
+}
+
+export async function updateMemberAction(input: {
+  id: number;
+  name: string;
+  room: string;
+}) {
+  await requireAdminApi();
+  const parsed = memberUpdateSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false as const, error: 'Enter the name.' };
+  }
+  await updateMember(parsed.data.id, parsed.data.name, parsed.data.room);
+  revalidatePath('/admin/members');
+  revalidatePath('/admin');
+  return { ok: true as const };
+}
+
+export async function resetMemberPinAction(id: number) {
+  await requireAdminApi();
+  const res = await resetMemberPin(id);
+  revalidatePath('/admin/members');
+  return { ok: true as const, ...res };
+}
+
+export async function deleteMemberAction(id: number) {
+  await requireAdminApi();
+  const res = await deleteMember(id);
+  revalidatePath('/admin/members');
+  revalidatePath('/admin');
+  return { ok: true as const, ...res };
+}
+
+export async function undoDeleteMemberAction(id: number) {
+  await requireAdminApi();
+  await undoDeleteMember(id);
+  revalidatePath('/admin/members');
+  revalidatePath('/admin');
+  return { ok: true as const };
+}
+
+export async function importMembersCsvAction(
+  rows: { name: string; room: string }[]
+) {
+  await requireAdminApi();
+  const valid: { name: string; room: string }[] = [];
+  for (const r of rows.slice(0, 1000)) {
+    const parsed = memberCreateSchema.safeParse(r);
+    if (parsed.success) {
+      valid.push(parsed.data);
+    }
+  }
+  if (valid.length === 0) {
+    return { ok: false as const, error: 'Enter the name.' };
+  }
+  const created = await importMembersCsv(valid);
+  revalidatePath('/admin/members');
+  revalidatePath('/admin');
+  return { ok: true as const, created };
+}
+
+export async function saveMenuAction(input: {
+  date: string;
+  lunch: string;
+  dinner: string;
+  notify: boolean;
+}) {
+  await requireAdminApi();
+  const parsed = menuSaveSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false as const, error: 'Invalid input' };
+  }
+  await saveMenu(
+    parsed.data.date,
+    parsed.data.lunch,
+    parsed.data.dinner,
+    parsed.data.notify
+  );
+  revalidatePath('/admin/menu');
+  revalidatePath('/');
+  return { ok: true as const };
+}
+
+export async function toggleClosureAction(input: {
+  date: string;
+  meal: Meal;
+  closed: boolean;
+}) {
+  await requireAdminApi();
+  const parsed = closureToggleSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false as const, error: 'Invalid input' };
+  }
+  await toggleClosure(parsed.data.date, parsed.data.meal, parsed.data.closed);
+  revalidatePath('/admin/menu');
+  revalidatePath('/admin');
+  revalidatePath('/');
+  return { ok: true as const };
+}
+
+export async function updateDeadlinesAction(input: {
+  lunchDeadline: string;
+  dinnerDeadline: string;
+}) {
+  await requireAdminApi();
+  const parsed = deadlinesSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false as const, error: 'Invalid deadlines' };
+  }
+  await updateDeadlines(parsed.data.lunchDeadline, parsed.data.dinnerDeadline);
+  revalidatePath('/admin/settings');
+  revalidatePath('/');
+  return { ok: true as const };
+}
+
+export async function changeAdminPasswordAction(newPassword: string) {
+  const { student } = await requireAdminApi();
+  const parsed = adminPasswordSchema.safeParse({ newPassword });
+  if (!parsed.success) {
+    return { ok: false as const, error: 'Use at least 6 characters.' };
+  }
+  await changeAdminPassword(student.id, parsed.data.newPassword);
+  revalidatePath('/admin/settings');
+  return { ok: true as const };
+}
+
+export async function downloadDayCsvAction(date: string) {
+  await requireAdminApi();
+  const parsed = ymdSchema.safeParse(date);
+  if (!parsed.success) {
+    return { ok: false as const, error: 'Invalid date' };
+  }
+  const csv = await generateDayCsv(parsed.data);
+  return { ok: true as const, csv };
+}
