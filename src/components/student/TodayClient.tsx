@@ -27,13 +27,16 @@ export function TodayClient({
   lang,
   firstName,
   initialData,
+  feeReminder,
 }: {
   lang: Lang;
   firstName: string;
   initialData: TodayPageData;
+  feeReminder?: { pending: number; dueDate: string; overdue: boolean } | null;
 }) {
   const router = useRouter();
   const { showToast } = useToast();
+  const [feeDismissed, setFeeDismissed] = useState(false);
 
   const [serverNowMs, setServerNowMs] = useState<number>(() =>
     Date.parse(initialData.serverNowIso)
@@ -296,6 +299,31 @@ export function TodayClient({
           );
         })}
       </div>
+
+      {feeReminder && !feeDismissed && (
+        <Card className="border-[var(--red)] bg-[var(--redbg)] flex items-center justify-between gap-3">
+          <p className="font-bold text-[var(--red)]">
+            {t(
+              lang,
+              feeReminder.overdue
+                ? 'Fee overdue: ₹{p} pending (was due {d}).'
+                : 'Fee reminder: ₹{p} pending. Please pay by {d}.',
+              {
+                p: feeReminder.pending,
+                d: formatShortDate(feeReminder.dueDate, lang),
+              }
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={() => setFeeDismissed(true)}
+            aria-label={t(lang, 'Dismiss')}
+            className="min-h-[44px] min-w-[44px] rounded-[10px] font-bold text-[var(--red)] hover:bg-[#0001] cursor-pointer shrink-0"
+          >
+            ✕
+          </button>
+        </Card>
+      )}
 
       <Card>
         <div className="mb-3">

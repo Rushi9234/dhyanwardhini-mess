@@ -12,8 +12,10 @@ import type { MemberSummary } from '@/server/members';
 import {
   createMemberAction,
   deleteMemberAction,
+  downloadMembersFeesCsvAction,
   importMembersCsvAction,
   resetMemberPinAction,
+  toggleMemberAdminAction,
   undoDeleteMemberAction,
   updateMemberAction,
 } from '@/app/admin/actions';
@@ -34,11 +36,19 @@ export function MembersClient({
   const [query, setQuery] = useState('');
   const [newName, setNewName] = useState('');
   const [newRoom, setNewRoom] = useState('');
+  const [newMonthlyFee, setNewMonthlyFee] = useState('3000');
+  const [newFeesPaid, setNewFeesPaid] = useState('0');
+  const [newDueDate, setNewDueDate] = useState('');
+  const [newIsAdmin, setNewIsAdmin] = useState(false);
   const [oneTimePinMsg, setOneTimePinMsg] = useState<string | null>(null);
 
   const [editing, setEditing] = useState<MemberSummary | null>(null);
   const [editName, setEditName] = useState('');
   const [editRoom, setEditRoom] = useState('');
+  const [editMonthlyFee, setEditMonthlyFee] = useState('0');
+  const [editFeesPaid, setEditFeesPaid] = useState('0');
+  const [editDueDate, setEditDueDate] = useState('');
+  const [editIsAdmin, setEditIsAdmin] = useState(false);
 
   const [deleting, setDeleting] = useState<MemberSummary | null>(null);
 
@@ -78,13 +88,24 @@ export function MembersClient({
       showToast(t(lang, 'Enter the name.'));
       return;
     }
-    const res = await createMemberAction({ name: newName, room: newRoom });
+    const res = await createMemberAction({
+      name: newName,
+      room: newRoom,
+      monthlyFee: Number(newMonthlyFee) || 0,
+      feesPaid: Number(newFeesPaid) || 0,
+      feeDueDate: newDueDate,
+      isAdmin: newIsAdmin,
+    });
     if (!res.ok) {
       showToast(t(lang, res.error));
       return;
     }
     setNewName('');
     setNewRoom('');
+    setNewMonthlyFee('3000');
+    setNewFeesPaid('0');
+    setNewDueDate('');
+    setNewIsAdmin(false);
     setOneTimePinMsg(
       t(lang, 'Added {n} as user ID {i}. PIN: {p}. Shown once.', {
         n: res.student.name,
@@ -102,12 +123,22 @@ export function MembersClient({
       id: editing.id,
       name: editName,
       room: editRoom,
+      monthlyFee: Number(editMonthlyFee) || 0,
+      feesPaid: Number(editFeesPaid) || 0,
+      feeDueDate: editDueDate,
+      isAdmin: editIsAdmin,
     });
     if (!res.ok) {
       showToast(t(lang, res.error));
       return;
     }
     setEditing(null);
+    showToast(t(lang, 'Saved'));
+    startTransition(() => router.refresh());
+  };
+
+  const handleToggleAdmin = async (m: MemberSummary) => {
+    await toggleMemberAdminAction(m.id, !m.is_admin);
     showToast(t(lang, 'Saved'));
     startTransition(() => router.refresh());
   };
@@ -165,6 +196,18 @@ export function MembersClient({
     }
   };
 
+  const handleDownloadMembersCsv = async () => {
+    const res = await downloadMembersFeesCsvAction();
+    if (!res.ok) return;
+    const blob = new Blob([res.csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'mess-members-fees.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <AdminShell lang={lang}>
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -174,15 +217,20 @@ export function MembersClient({
             {t(lang, '{n} students', { n: members.length })}
           </p>
         </div>
-        <Button
-          onClick={() => {
-            setCsvResult(null);
-            setCsvRaw('');
-            setCsvOpen(true);
-          }}
-        >
-          {t(lang, 'Import CSV')}
-        </Button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button onClick={handleDownloadMembersCsv}>
+            {t(lang, 'Download all members & fees (CSV)')}
+          </Button>
+          <Button
+            onClick={() => {
+              setCsvResult(null);
+              setCsvRaw('');
+              setCsvOpen(true);
+            }}
+          >
+            {t(lang, 'Import CSV')}
+          </Button>
+        </div>
       </div>
 
       {oneTimePinMsg && (
@@ -217,6 +265,46 @@ export function MembersClient({
                 className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
               />
             </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="grid gap-1 font-medium">
+                {t(lang, 'Monthly fee')}
+                <input
+                  type="number"
+                  min={0}
+                  value={newMonthlyFee}
+                  onChange={(e) => setNewMonthlyFee(e.target.value)}
+                  className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
+                />
+              </label>
+              <label className="grid gap-1 font-medium">
+                {t(lang, 'Fees paid')}
+                <input
+                  type="number"
+                  min={0}
+                  value={newFeesPaid}
+                  onChange={(e) => setNewFeesPaid(e.target.value)}
+                  className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
+                />
+              </label>
+            </div>
+            <label className="grid gap-1 font-medium">
+              {t(lang, 'Fee due date')}
+              <input
+                type="date"
+                value={newDueDate}
+                onChange={(e) => setNewDueDate(e.target.value)}
+                className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
+              />
+            </label>
+            <label className="flex items-center gap-2.5 font-medium cursor-pointer">
+              <input
+                type="checkbox"
+                checked={newIsAdmin}
+                onChange={(e) => setNewIsAdmin(e.target.checked)}
+                className="w-6 h-6 accent-[var(--red)]"
+              />
+              {t(lang, 'Make admin')}
+            </label>
             <Button type="submit" variant="primary" disabled={isPending}>
               {t(lang, 'Add as user ID {n}', { n: nextIdPreview })}
             </Button>
@@ -240,42 +328,63 @@ export function MembersClient({
               {t(lang, 'No student matches that search.')}
             </p>
           ) : (
-            <div className="max-h-[480px] overflow-y-auto">
-              {filtered.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center gap-2.5 border-t border-[var(--line)] py-2 flex-wrap"
-                >
-                  <b className="w-[38px] font-[family-name:var(--font-baloo)] text-[20px]">
-                    {m.id}
-                  </b>
-                  <div className="flex-1 min-w-[130px]">
-                    <div className="font-medium">{m.name}</div>
-                    {m.room && (
-                      <div className="text-[14px] text-[var(--soft)]">
-                        {t(lang, 'Room {r}', { r: m.room })}
+            <div className="max-h-[520px] overflow-y-auto">
+              {filtered.map((m) => {
+                const pending = Math.max(0, m.monthly_fee - m.fees_paid);
+                return (
+                  <div
+                    key={m.id}
+                    className="flex items-center gap-2.5 border-t border-[var(--line)] py-2.5 flex-wrap"
+                  >
+                    <b className="w-[38px] font-[family-name:var(--font-baloo)] text-[20px]">
+                      {m.id}
+                    </b>
+                    <div className="flex-1 min-w-[140px]">
+                      <div className="font-medium flex items-center gap-1.5 flex-wrap">
+                        <span>{m.name}</span>
+                        {m.is_admin && (
+                          <span className="tag bg-[var(--sun)] text-[var(--on)]">
+                            {t(lang, 'Admin')}
+                          </span>
+                        )}
                       </div>
-                    )}
+                      <div className="text-[14px] text-[var(--soft)]">
+                        {m.room ? `${t(lang, 'Room {r}', { r: m.room })} · ` : ''}
+                        ₹{m.fees_paid} / ₹{m.monthly_fee}
+                        {pending > 0 && (
+                          <span className="text-[var(--red)] font-medium ml-1.5">
+                            ({t(lang, 'Fees pending')}: ₹{pending})
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <Button
+                        onClick={() => {
+                          setEditing(m);
+                          setEditName(m.name);
+                          setEditRoom(m.room);
+                          setEditMonthlyFee(String(m.monthly_fee));
+                          setEditFeesPaid(String(m.fees_paid));
+                          setEditDueDate(m.fee_due_date ?? '');
+                          setEditIsAdmin(m.is_admin);
+                        }}
+                      >
+                        {t(lang, 'Edit')}
+                      </Button>
+                      <Button onClick={() => handleToggleAdmin(m)}>
+                        {t(lang, m.is_admin ? 'Remove admin' : 'Make admin')}
+                      </Button>
+                      <Button onClick={() => handleResetPin(m)}>
+                        {t(lang, 'Reset PIN')}
+                      </Button>
+                      <Button variant="warn" onClick={() => setDeleting(m)}>
+                        {t(lang, 'Delete')}
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <Button
-                      onClick={() => {
-                        setEditing(m);
-                        setEditName(m.name);
-                        setEditRoom(m.room);
-                      }}
-                    >
-                      {t(lang, 'Edit')}
-                    </Button>
-                    <Button onClick={() => handleResetPin(m)}>
-                      {t(lang, 'Reset PIN')}
-                    </Button>
-                    <Button variant="warn" onClick={() => setDeleting(m)}>
-                      {t(lang, 'Delete')}
-                    </Button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>
@@ -288,7 +397,7 @@ export function MembersClient({
           editing ? t(lang, 'Edit user ID {n}', { n: editing.id }) : undefined
         }
       >
-        <form onSubmit={handleSaveEdit} className="grid gap-3.5">
+        <form onSubmit={handleSaveEdit} className="grid gap-3">
           <label className="grid gap-1 font-medium">
             {t(lang, 'Full name')}
             <input
@@ -307,6 +416,46 @@ export function MembersClient({
               maxLength={40}
               className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
             />
+          </label>
+          <div className="grid grid-cols-2 gap-2.5">
+            <label className="grid gap-1 font-medium">
+              {t(lang, 'Monthly fee')}
+              <input
+                type="number"
+                min={0}
+                value={editMonthlyFee}
+                onChange={(e) => setEditMonthlyFee(e.target.value)}
+                className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
+              />
+            </label>
+            <label className="grid gap-1 font-medium">
+              {t(lang, 'Fees paid')}
+              <input
+                type="number"
+                min={0}
+                value={editFeesPaid}
+                onChange={(e) => setEditFeesPaid(e.target.value)}
+                className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
+              />
+            </label>
+          </div>
+          <label className="grid gap-1 font-medium">
+            {t(lang, 'Fee due date')}
+            <input
+              type="date"
+              value={editDueDate}
+              onChange={(e) => setEditDueDate(e.target.value)}
+              className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
+            />
+          </label>
+          <label className="flex items-center gap-2.5 font-medium cursor-pointer">
+            <input
+              type="checkbox"
+              checked={editIsAdmin}
+              onChange={(e) => setEditIsAdmin(e.target.checked)}
+              className="w-6 h-6 accent-[var(--red)]"
+            />
+            {t(lang, 'Make admin')}
           </label>
           <div className="flex justify-end gap-2">
             <Button onClick={() => setEditing(null)}>{t(lang, 'Cancel')}</Button>

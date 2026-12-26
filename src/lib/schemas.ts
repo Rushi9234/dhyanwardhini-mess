@@ -43,12 +43,20 @@ export const adminMarkSchema = z.object({
 export const memberCreateSchema = z.object({
   name: z.string().trim().min(1).max(80),
   room: z.string().trim().max(40).default(''),
+  monthlyFee: z.coerce.number().int().min(0).max(100000).default(0),
+  feesPaid: z.coerce.number().int().min(0).max(100000).default(0),
+  feeDueDate: z.union([ymdSchema, z.literal('')]).optional(),
+  isAdmin: z.boolean().default(false),
 });
 
 export const memberUpdateSchema = z.object({
   id: z.coerce.number().int().positive(),
   name: z.string().trim().min(1).max(80),
   room: z.string().trim().max(40).default(''),
+  monthlyFee: z.coerce.number().int().min(0).max(100000).default(0),
+  feesPaid: z.coerce.number().int().min(0).max(100000).default(0),
+  feeDueDate: z.union([ymdSchema, z.literal('')]).optional(),
+  isAdmin: z.boolean().optional(),
 });
 
 export const menuSaveSchema = z.object({

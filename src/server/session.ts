@@ -155,7 +155,7 @@ export async function requireStudentApi(): Promise<StudentRow> {
 
 export async function getAdminSession(): Promise<{ student: StudentRow; adminVersion: number } | null> {
   const student = await getStudentSession();
-  if (!student || student.must_change_pin) return null;
+  if (!student || student.must_change_pin || !student.is_admin) return null;
 
   const store = await cookies();
   const token = store.get(ADMIN_COOKIE)?.value;

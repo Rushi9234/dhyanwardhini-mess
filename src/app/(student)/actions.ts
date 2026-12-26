@@ -101,6 +101,9 @@ export async function adminLoginAction(
 
   const res = await loginAdmin(student.id, parsed.data.password);
   if (!res.ok) {
+    if (res.reason === 'NOT_ADMIN') {
+      return { error: 'You do not have admin access.' };
+    }
     if (res.reason === 'LOCKED') {
       return { error: 'Too many failed attempts. Try again in 15 minutes.' };
     }

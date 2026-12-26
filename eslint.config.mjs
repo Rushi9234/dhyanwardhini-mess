@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "prototype/**",
     "upload/**",
+    "Rushi9234/**",
   ]),
 ]);
 

@@ -374,5 +374,227 @@ export async function generateDayCsv(date: string): Promise<string> {
     ].join(',')
   );
 
-  return [header, ...lines].join('\n');
+  return '\uFEFF' + [header, ...lines].join('\n');
+}
+
+export async function generateMonthlyCsv(yearMonth: string): Promise<string> {
+  const [yStr, mStr] = yearMonth.split('-');
+  const y = Number(yStr);
+  const m = Number(mStr);
+  const firstDay = `${yStr}-${mStr}-01`;
+  const lastDate = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const lastDay = `${yStr}-${mStr}-${String(lastDate).padStart(2, '0')}`;
+  const today = istToday();
+  const effectiveEnd = lastDay < today ? lastDay : today;
+
+  let students: {
+    id: number;
+    name: string;
+    room: string;
+    join_date: string;
+    left_date: string | null;
+    monthly_fee: number;
+    fees_paid: number;
+    fee_due_date: string | null;
+  }[] = [];
+  let absences: { student_id: number; meal_date: string; meal: Meal }[] = [];
+  let closures: { meal_date: string; meal: Meal }[] = [];
+
+  if (isSupabaseConfigured()) {
+    const sb = getSupabase();
+    const [studRes, absRes, closRes] = await Promise.all([
+      sb
+        .from('students')
+        .select('id, name, room, join_date, left_date, monthly_fee, fees_paid, fee_due_date')
+        .lte('join_date', lastDay)
+        .order('id', { ascending: true }),
+      sb
+        .from('absences')
+        .select('student_id, meal_date, meal')
+        .gte('meal_date', firstDay)
+        .lte('meal_date', effectiveEnd),
+      sb
+        .from('closures')
+        .select('meal_date, meal')
+        .gte('meal_date', firstDay)
+        .lte('meal_date', effectiveEnd),
+    ]);
+    students = (studRes.data ?? []) as typeof students;
+    absences = (absRes.data ?? []) as typeof absences;
+    closures = (closRes.data ?? []) as typeof closures;
+  } else {
+    const db = getDemoDb();
+    students = db.students
+      .filter((s) => s.join_date <= lastDay)
+      .sort((a, b) => a.id - b.id);
+    absences = db.absences.filter(
+      (a) => a.meal_date >= firstDay && a.meal_date <= effectiveEnd
+    );
+    closures = db.closures.filter(
+      (c) => c.meal_date >= firstDay && c.meal_date <= effectiveEnd
+    );
+  }
+
+  const closureSet = new Set(closures.map((c) => `${c.meal_date}|${c.meal}`));
+  const absByStudent = new Map<number, number>();
+  for (const a of absences) {
+    if (closureSet.has(`${a.meal_date}|${a.meal}`)) continue;
+    absByStudent.set(a.student_id, (absByStudent.get(a.student_id) ?? 0) + 1);
+  }
+
+  const header = [
+    'ID',
+    'Name',
+    'Room',
+    'Join Date',
+    'Status',
+    'Present Meals',
+    'Absent Meals',
+    'Monthly Fee',
+    'Fees Paid',
+    'Fees Pending',
+    'Fee Due Date',
+  ].join(',');
+
+  const lines = students.map((s) => {
+    let totalMeals = 0;
+    const start = s.join_date > firstDay ? s.join_date : firstDay;
+    const end = s.left_date && s.left_date < effectiveEnd ? s.left_date : effectiveEnd;
+    for (let d = start; d <= end; d = addDays(d, 1)) {
+      if (s.left_date && d >= s.left_date) break;
+      if (!closureSet.has(`${d}|lunch`)) totalMeals++;
+      if (!closureSet.has(`${d}|dinner`)) totalMeals++;
+    }
+    const absent = absByStudent.get(s.id) ?? 0;
+    const present = Math.max(0, totalMeals - absent);
+    const pending = Math.max(0, s.monthly_fee - s.fees_paid);
+
+    return [
+      escapeCsvCell(s.id),
+      escapeCsvCell(s.name),
+      escapeCsvCell(s.room),
+      escapeCsvCell(s.join_date),
+      escapeCsvCell(s.left_date ? `Left (${s.left_date})` : 'Active'),
+      escapeCsvCell(present),
+      escapeCsvCell(absent),
+      escapeCsvCell(s.monthly_fee),
+      escapeCsvCell(s.fees_paid),
+      escapeCsvCell(pending),
+      escapeCsvCell(s.fee_due_date ?? ''),
+    ].join(',');
+  });
+
+  return '\uFEFF' + [header, ...lines].join('\n');
+}
+
+export async function generateMembersFeesCsv(): Promise<string> {
+  let students: {
+    id: number;
+    name: string;
+    room: string;
+    join_date: string;
+    left_date: string | null;
+    is_admin: boolean;
+    monthly_fee: number;
+    fees_paid: number;
+    fee_due_date: string | null;
+  }[] = [];
+
+  if (isSupabaseConfigured()) {
+    const sb = getSupabase();
+    const { data } = await sb
+      .from('students')
+      .select('id, name, room, join_date, left_date, is_admin, monthly_fee, fees_paid, fee_due_date')
+      .order('id', { ascending: true });
+    students = (data ?? []) as typeof students;
+  } else {
+    students = [...getDemoDb().students].sort((a, b) => a.id - b.id);
+  }
+
+  const header = [
+    'ID',
+    'Name',
+    'Room',
+    'Status',
+    'Join Date',
+    'Left Date',
+    'Admin',
+    'Monthly Fee',
+    'Fees Paid',
+    'Fees Pending',
+    'Fee Due Date',
+  ].join(',');
+
+  const lines = students.map((s) =>
+    [
+      escapeCsvCell(s.id),
+      escapeCsvCell(s.name),
+      escapeCsvCell(s.room),
+      escapeCsvCell(s.left_date ? 'Left' : 'Active'),
+      escapeCsvCell(s.join_date),
+      escapeCsvCell(s.left_date ?? ''),
+      escapeCsvCell(s.is_admin ? 'Yes' : 'No'),
+      escapeCsvCell(s.monthly_fee),
+      escapeCsvCell(s.fees_paid),
+      escapeCsvCell(Math.max(0, s.monthly_fee - s.fees_paid)),
+      escapeCsvCell(s.fee_due_date ?? ''),
+    ].join(',')
+  );
+
+  return '\uFEFF' + [header, ...lines].join('\n');
+}
+
+export async function generateLocalBackupJson(): Promise<string> {
+  const exportedAt = new Date().toISOString();
+  if (isSupabaseConfigured()) {
+    const sb = getSupabase();
+    const [studRes, absRes, menuRes, closRes, noticeRes] = await Promise.all([
+      sb
+        .from('students')
+        .select('id, name, room, lang, join_date, left_date, is_admin, monthly_fee, fees_paid, fee_due_date, created_at')
+        .order('id', { ascending: true }),
+      sb.from('absences').select('*'),
+      sb.from('menus').select('*'),
+      sb.from('closures').select('*'),
+      sb.from('notices').select('*').order('id', { ascending: false }).limit(100),
+    ]);
+    return JSON.stringify(
+      {
+        exportedAt,
+        students: studRes.data ?? [],
+        absences: absRes.data ?? [],
+        menus: menuRes.data ?? [],
+        closures: closRes.data ?? [],
+        notices: noticeRes.data ?? [],
+      },
+      null,
+      2
+    );
+  }
+
+  const db = getDemoDb();
+  return JSON.stringify(
+    {
+      exportedAt,
+      students: db.students.map((s) => ({
+        id: s.id,
+        name: s.name,
+        room: s.room,
+        lang: s.lang,
+        join_date: s.join_date,
+        left_date: s.left_date,
+        is_admin: s.is_admin,
+        monthly_fee: s.monthly_fee,
+        fees_paid: s.fees_paid,
+        fee_due_date: s.fee_due_date,
+        created_at: s.created_at,
+      })),
+      absences: db.absences,
+      menus: db.menus,
+      closures: db.closures,
+      notices: db.notices,
+    },
+    null,
+    2
+  );
 }

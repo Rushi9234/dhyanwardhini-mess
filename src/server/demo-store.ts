@@ -93,19 +93,36 @@ function createInitialDb(): DemoDatabase {
   const pinHash = hasEnvCreds ? bcrypt.hashSync(envPin!, 10) : '';
   const adminHash = hasEnvCreds ? bcrypt.hashSync(envAdminPw!, 10) : '';
 
-  const students: StudentRow[] = SAMPLE_NAMES.map((name, idx) => ({
-    id: idx + 1,
-    name,
-    room: `${idx < 25 ? 'A-' : 'B-'}${101 + (idx % 25)}`,
-    pin_hash: pinHash,
-    must_change_pin: false,
-    session_version: 1,
-    lang: 'en',
-    join_date: joinDate,
-    left_date: null,
-    notices_read_at: nowIso,
-    created_at: nowIso,
-  }));
+  const students: StudentRow[] = SAMPLE_NAMES.map((name, idx) => {
+    const id = idx + 1;
+    const isAdmin = id === 1 || id === 13;
+    const monthlyFee = 3000;
+    const feesPaid = id === 13 ? 1500 : id % 4 === 0 ? 1500 : id % 7 === 0 ? 0 : 3000;
+    const feeDueDate =
+      id === 13
+        ? addDays(today, 1)
+        : feesPaid < monthlyFee
+        ? addDays(today, (id % 5) - 1)
+        : addDays(today, 10);
+
+    return {
+      id,
+      name,
+      room: `${idx < 25 ? 'A-' : 'B-'}${101 + (idx % 25)}`,
+      pin_hash: pinHash,
+      must_change_pin: false,
+      session_version: 1,
+      lang: 'en',
+      join_date: joinDate,
+      left_date: null,
+      is_admin: isAdmin,
+      monthly_fee: monthlyFee,
+      fees_paid: feesPaid,
+      fee_due_date: feeDueDate,
+      notices_read_at: nowIso,
+      created_at: nowIso,
+    };
+  });
 
   const absences: AbsenceRow[] = [];
   for (let offset = -45; offset <= 1; offset++) {

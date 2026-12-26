@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Bar,
@@ -23,9 +23,24 @@ import {
 } from '@/lib/dates';
 import { t, type Lang } from '@/lib/i18n';
 import type { DashboardData } from '@/server/reports';
-import { downloadDayCsvAction } from '@/app/admin/actions';
+import {
+  downloadDayCsvAction,
+  downloadLocalBackupAction,
+  downloadMembersFeesCsvAction,
+  downloadMonthlyCsvAction,
+} from '@/app/admin/actions';
 
 const WEEKDAY_KEYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+function triggerDownload(content: string, filename: string, mime: string) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export function DashboardClient({
   lang,
@@ -36,6 +51,7 @@ export function DashboardClient({
 }) {
   const router = useRouter();
   const { showToast } = useToast();
+  const [exportMonth, setExportMonth] = useState(data.today.slice(0, 7));
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -53,13 +69,25 @@ export function DashboardClient({
   const handleDownloadCsv = async () => {
     const res = await downloadDayCsvAction(data.selectedDate);
     if (!res.ok) return;
-    const blob = new Blob([res.csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `mess-${data.selectedDate}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    triggerDownload(res.csv, `mess-${data.selectedDate}.csv`, 'text/csv;charset=utf-8;');
+  };
+
+  const handleDownloadMonthlyCsv = async () => {
+    const res = await downloadMonthlyCsvAction(exportMonth);
+    if (!res.ok) return;
+    triggerDownload(res.csv, `mess-monthly-${exportMonth}.csv`, 'text/csv;charset=utf-8;');
+  };
+
+  const handleDownloadMembersFeesCsv = async () => {
+    const res = await downloadMembersFeesCsvAction();
+    if (!res.ok) return;
+    triggerDownload(res.csv, `mess-members-fees-${data.today}.csv`, 'text/csv;charset=utf-8;');
+  };
+
+  const handleDownloadBackup = async () => {
+    const res = await downloadLocalBackupAction();
+    if (!res.ok) return;
+    triggerDownload(res.json, `mess-backup-${data.today}.json`, 'application/json;charset=utf-8;');
   };
 
   const handleCopyReport = async () => {
@@ -398,6 +426,32 @@ export function DashboardClient({
           </div>
         </>
       )}
+
+      <Card className="grid gap-3">
+        <h2>{t(lang, 'Export records')}</h2>
+        <div className="flex items-end gap-2.5 flex-wrap">
+          <label className="grid gap-1 font-medium">
+            {t(lang, 'Month')}
+            <input
+              type="month"
+              value={exportMonth}
+              onChange={(e) => {
+                if (e.target.value) setExportMonth(e.target.value);
+              }}
+              className="min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px] w-auto"
+            />
+          </label>
+          <Button variant="primary" onClick={handleDownloadMonthlyCsv}>
+            {t(lang, 'Download monthly Excel (CSV)')}
+          </Button>
+          <Button onClick={handleDownloadMembersFeesCsv}>
+            {t(lang, 'Download all members & fees (CSV)')}
+          </Button>
+          <Button onClick={handleDownloadBackup}>
+            {t(lang, 'Download local backup (JSON)')}
+          </Button>
+        </div>
+      </Card>
     </AdminShell>
   );
 }

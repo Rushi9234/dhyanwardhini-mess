@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { diffDays, istToday } from '@/lib/dates';
 import { normalizeLang } from '@/lib/i18n';
 import { getStudentTodayData } from '@/server/attendance';
 import { requireStudent } from '@/server/session';
@@ -11,5 +12,26 @@ export default async function TodayPage() {
   const data = await getStudentTodayData(student);
   const firstName = student.name.split(' ')[0] || student.name;
 
-  return <TodayClient lang={lang} firstName={firstName} initialData={data} />;
+  const pending = Math.max(0, student.monthly_fee - student.fees_paid);
+  const today = istToday();
+  let feeReminder: { pending: number; dueDate: string; overdue: boolean } | null = null;
+  if (pending > 0 && student.fee_due_date) {
+    const daysLeft = diffDays(today, student.fee_due_date);
+    if (daysLeft <= 2) {
+      feeReminder = {
+        pending,
+        dueDate: student.fee_due_date,
+        overdue: daysLeft < 0,
+      };
+    }
+  }
+
+  return (
+    <TodayClient
+      lang={lang}
+      firstName={firstName}
+      initialData={data}
+      feeReminder={feeReminder}
+    />
+  );
 }

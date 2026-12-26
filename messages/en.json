@@ -210,5 +210,22 @@
   "Enter a 6-digit PIN.": "Enter a 6-digit PIN.",
   "Demo mode (no Supabase keys set yet)": "Demo mode (no Supabase keys set yet)",
   "14 days": "14 days",
-  "30 days": "30 days"
+  "30 days": "30 days",
+  "Admin": "Admin",
+  "Make admin": "Make admin",
+  "Remove admin": "Remove admin",
+  "Monthly fee": "Monthly fee",
+  "Fees paid": "Fees paid",
+  "Fees pending": "Fees pending",
+  "Fee due date": "Fee due date",
+  "Fee reminder: ₹{p} pending. Please pay by {d}.": "Fee reminder: ₹{p} pending. Please pay by {d}.",
+  "Fee overdue: ₹{p} pending (was due {d}).": "Fee overdue: ₹{p} pending (was due {d}).",
+  "Fee status: ₹{a} paid, ₹{p} pending": "Fee status: ₹{a} paid, ₹{p} pending",
+  "Download monthly Excel (CSV)": "Download monthly Excel (CSV)",
+  "Download all members & fees (CSV)": "Download all members & fees (CSV)",
+  "Download local backup (JSON)": "Download local backup (JSON)",
+  "Dismiss": "Dismiss",
+  "You do not have admin access.": "You do not have admin access.",
+  "Export records": "Export records",
+  "Month": "Month"
 }

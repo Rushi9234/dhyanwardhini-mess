@@ -18,6 +18,7 @@ import {
   deleteMember,
   importMembersCsv,
   resetMemberPin,
+  toggleMemberAdmin,
   undoDeleteMember,
   updateMember,
 } from '@/server/members';
@@ -30,10 +31,14 @@ import {
 import {
   adminMarkAbsences,
   generateDayCsv,
+  generateLocalBackupJson,
+  generateMembersFeesCsv,
+  generateMonthlyCsv,
   previewMarkIds,
 } from '@/server/reports';
 import { requireAdminApi } from '@/server/session';
 import type { Meal } from '@/server/types';
+import { z } from 'zod';
 
 export async function leaveAdminAction(): Promise<void> {
   await leaveAdmin();
@@ -70,13 +75,22 @@ export async function adminMarkAction(input: {
 export async function createMemberAction(input: {
   name: string;
   room: string;
+  monthlyFee?: number;
+  feesPaid?: number;
+  feeDueDate?: string;
+  isAdmin?: boolean;
 }) {
   await requireAdminApi();
   const parsed = memberCreateSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false as const, error: 'Enter the name.' };
   }
-  const res = await createMember(parsed.data.name, parsed.data.room);
+  const res = await createMember(parsed.data.name, parsed.data.room, {
+    monthlyFee: parsed.data.monthlyFee,
+    feesPaid: parsed.data.feesPaid,
+    feeDueDate: parsed.data.feeDueDate || null,
+    isAdmin: parsed.data.isAdmin,
+  });
   revalidatePath('/admin/members');
   revalidatePath('/admin');
   return { ok: true as const, ...res };
@@ -86,15 +100,34 @@ export async function updateMemberAction(input: {
   id: number;
   name: string;
   room: string;
+  monthlyFee?: number;
+  feesPaid?: number;
+  feeDueDate?: string;
+  isAdmin?: boolean;
 }) {
   await requireAdminApi();
   const parsed = memberUpdateSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false as const, error: 'Enter the name.' };
   }
-  await updateMember(parsed.data.id, parsed.data.name, parsed.data.room);
+  await updateMember(parsed.data.id, parsed.data.name, parsed.data.room, {
+    monthlyFee: parsed.data.monthlyFee,
+    feesPaid: parsed.data.feesPaid,
+    feeDueDate: parsed.data.feeDueDate || null,
+    isAdmin: parsed.data.isAdmin,
+  });
   revalidatePath('/admin/members');
   revalidatePath('/admin');
+  revalidatePath('/');
+  revalidatePath('/settings');
+  return { ok: true as const };
+}
+
+export async function toggleMemberAdminAction(id: number, isAdmin: boolean) {
+  await requireAdminApi();
+  await toggleMemberAdmin(id, isAdmin);
+  revalidatePath('/admin/members');
+  revalidatePath('/settings');
   return { ok: true as const };
 }
 
@@ -214,4 +247,26 @@ export async function downloadDayCsvAction(date: string) {
   }
   const csv = await generateDayCsv(parsed.data);
   return { ok: true as const, csv };
+}
+
+export async function downloadMonthlyCsvAction(yearMonth: string) {
+  await requireAdminApi();
+  const parsed = z.string().regex(/^\d{4}-\d{2}$/).safeParse(yearMonth);
+  if (!parsed.success) {
+    return { ok: false as const, error: 'Invalid month' };
+  }
+  const csv = await generateMonthlyCsv(parsed.data);
+  return { ok: true as const, csv };
+}
+
+export async function downloadMembersFeesCsvAction() {
+  await requireAdminApi();
+  const csv = await generateMembersFeesCsv();
+  return { ok: true as const, csv };
+}
+
+export async function downloadLocalBackupAction() {
+  await requireAdminApi();
+  const json = await generateLocalBackupJson();
+  return { ok: true as const, json };
 }

@@ -14,6 +14,9 @@ export default async function SettingsPage() {
       studentId={student.id}
       name={student.name}
       room={student.room}
+      isAdmin={student.is_admin}
+      feesPaid={student.fees_paid}
+      feesPending={Math.max(0, student.monthly_fee - student.fees_paid)}
     />
   );
 }

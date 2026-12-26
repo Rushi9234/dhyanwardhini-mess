@@ -210,5 +210,22 @@
   "Enter a 6-digit PIN.": "6 अंकों का पिन डालें।",
   "Demo mode (no Supabase keys set yet)": "डेमो मोड (अभी Supabase कुंजी सेट नहीं है)",
   "14 days": "14 दिन",
-  "30 days": "30 दिन"
+  "30 days": "30 दिन",
+  "Admin": "एडमिन",
+  "Make admin": "एडमिन बनाएं",
+  "Remove admin": "एडमिन हटाएं",
+  "Monthly fee": "मासिक शुल्क",
+  "Fees paid": "जमा शुल्क",
+  "Fees pending": "बकाया शुल्क",
+  "Fee due date": "शुल्क अंतिम तिथि",
+  "Fee reminder: ₹{p} pending. Please pay by {d}.": "शुल्क अनुस्मारक: ₹{p} बकाया है। कृपया {d} तक जमा करें।",
+  "Fee overdue: ₹{p} pending (was due {d}).": "शुल्क अतिदेय: ₹{p} बकाया है (अंतिम तिथि {d} थी)।",
+  "Fee status: ₹{a} paid, ₹{p} pending": "शुल्क स्थिति: ₹{a} जमा, ₹{p} बकाया",
+  "Download monthly Excel (CSV)": "मासिक एक्सेल (CSV) डाउनलोड करें",
+  "Download all members & fees (CSV)": "सभी सदस्य और शुल्क (CSV) डाउनलोड करें",
+  "Download local backup (JSON)": "लोकल बैकअप (JSON) डाउनलोड करें",
+  "Dismiss": "बंद करें",
+  "You do not have admin access.": "आपके पास एडमिन अनुमति नहीं है।",
+  "Export records": "रिकॉर्ड डाउनलोड करें",
+  "Month": "महीना"
 }

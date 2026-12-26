@@ -165,7 +165,26 @@ export async function logoutStudent(): Promise<void> {
 export async function loginAdmin(
   studentId: number,
   password: string
-): Promise<{ ok: true } | { ok: false; reason: 'LOCKED' | 'INVALID' }> {
+): Promise<{ ok: true } | { ok: false; reason: 'LOCKED' | 'INVALID' | 'NOT_ADMIN' }> {
+  if (isSupabaseConfigured()) {
+    const sb = getSupabase();
+    const { data: st } = await sb
+      .from('students')
+      .select('is_admin')
+      .eq('id', studentId)
+      .is('left_date', null)
+      .maybeSingle();
+    if (!st?.is_admin) {
+      return { ok: false, reason: 'NOT_ADMIN' };
+    }
+  } else {
+    const db = getDemoDb();
+    const st = db.students.find((s) => s.id === studentId && s.left_date === null);
+    if (!st?.is_admin) {
+      return { ok: false, reason: 'NOT_ADMIN' };
+    }
+  }
+
   const key = `admin:${studentId}`;
   if (await isLockedOut(key)) {
     return { ok: false, reason: 'LOCKED' };

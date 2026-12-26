@@ -17,11 +17,17 @@ export function SettingsClient({
   studentId,
   name,
   room,
+  isAdmin,
+  feesPaid,
+  feesPending,
 }: {
   lang: Lang;
   studentId: number;
   name: string;
   room: string;
+  isAdmin: boolean;
+  feesPaid: number;
+  feesPending: number;
 }) {
   const { showToast } = useToast();
   const [adminState, adminAction, isAdminPending] = useActionState(
@@ -64,8 +70,18 @@ export function SettingsClient({
         <div className="grid gap-[18px]">
           <Card>
             <h2>{name}</h2>
-            <p className="text-[var(--soft)] mt-1 mb-3.5">
+            <p className="text-[var(--soft)] mt-1">
               {t(lang, 'User ID {n}, room {r}', { n: studentId, r: room || '—' })}
+            </p>
+            <p
+              className={`text-[15px] font-medium mt-1 mb-3.5 ${
+                feesPending > 0 ? 'text-[var(--red)]' : 'text-[var(--soft)]'
+              }`}
+            >
+              {t(lang, 'Fee status: ₹{a} paid, ₹{p} pending', {
+                a: feesPaid,
+                p: feesPending,
+              })}
             </p>
             <form action={logoutAction}>
               <Button type="submit">{t(lang, 'Log out')}</Button>
@@ -125,29 +141,31 @@ export function SettingsClient({
           </Card>
         </div>
 
-        <Card>
-          <form action={adminAction} className="grid gap-3.5">
-            <h2>{t(lang, 'Admin login')}</h2>
-            <label className="grid gap-1 font-medium">
-              {t(lang, 'Admin password')}
-              <input
-                name="password"
-                type="password"
-                required
-                autoComplete="off"
-                className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
-              />
-            </label>
-            {adminState.error && (
-              <p className="text-[var(--red)] font-medium" role="alert">
-                {t(lang, adminState.error)}
-              </p>
-            )}
-            <Button type="submit" variant="primary" disabled={isAdminPending}>
-              {t(lang, 'Open admin dashboard')}
-            </Button>
-          </form>
-        </Card>
+        {isAdmin && (
+          <Card>
+            <form action={adminAction} className="grid gap-3.5">
+              <h2>{t(lang, 'Admin login')}</h2>
+              <label className="grid gap-1 font-medium">
+                {t(lang, 'Admin password')}
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  autoComplete="off"
+                  className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
+                />
+              </label>
+              {adminState.error && (
+                <p className="text-[var(--red)] font-medium" role="alert">
+                  {t(lang, adminState.error)}
+                </p>
+              )}
+              <Button type="submit" variant="primary" disabled={isAdminPending}>
+                {t(lang, 'Open admin dashboard')}
+              </Button>
+            </form>
+          </Card>
+        )}
       </div>
     </StudentShell>
   );

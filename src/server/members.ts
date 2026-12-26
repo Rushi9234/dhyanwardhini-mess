@@ -17,6 +17,10 @@ export interface MemberSummary {
   room: string;
   join_date: string;
   left_date: string | null;
+  is_admin: boolean;
+  monthly_fee: number;
+  fees_paid: number;
+  fee_due_date: string | null;
 }
 
 async function writeAudit(action: string, details: Record<string, unknown>) {
@@ -42,7 +46,7 @@ export async function listActiveMembers(query?: string): Promise<MemberSummary[]
     const sb = getSupabase();
     const { data, error } = await sb
       .from('students')
-      .select('id, name, room, join_date, left_date')
+      .select('id, name, room, join_date, left_date, is_admin, monthly_fee, fees_paid, fee_due_date')
       .is('left_date', null)
       .order('id', { ascending: true });
     if (error) throw new Error(error.message);
@@ -65,6 +69,10 @@ export async function listActiveMembers(query?: string): Promise<MemberSummary[]
       room: s.room,
       join_date: s.join_date,
       left_date: s.left_date,
+      is_admin: s.is_admin,
+      monthly_fee: s.monthly_fee,
+      fees_paid: s.fees_paid,
+      fee_due_date: s.fee_due_date,
     }))
     .sort((a, b) => a.id - b.id);
 
@@ -93,11 +101,21 @@ export async function getNextStudentIdPreview(): Promise<number> {
 
 export async function createMember(
   name: string,
-  room: string
+  room: string,
+  options?: {
+    monthlyFee?: number;
+    feesPaid?: number;
+    feeDueDate?: string | null;
+    isAdmin?: boolean;
+  }
 ): Promise<{ student: MemberSummary; pin: string }> {
   const pin = generateRandomPin();
   const pinHash = await bcrypt.hash(pin, BCRYPT_COST);
   const joinDate = istToday();
+  const monthlyFee = options?.monthlyFee ?? 0;
+  const feesPaid = options?.feesPaid ?? 0;
+  const feeDueDate = options?.feeDueDate || null;
+  const isAdmin = options?.isAdmin ?? false;
 
   if (isSupabaseConfigured()) {
     const sb = getSupabase();
@@ -109,8 +127,12 @@ export async function createMember(
         pin_hash: pinHash,
         must_change_pin: true,
         join_date: joinDate,
+        is_admin: isAdmin,
+        monthly_fee: monthlyFee,
+        fees_paid: feesPaid,
+        fee_due_date: feeDueDate,
       })
-      .select('id, name, room, join_date, left_date')
+      .select('id, name, room, join_date, left_date, is_admin, monthly_fee, fees_paid, fee_due_date')
       .single();
     if (error) throw new Error(error.message);
     const student = data as MemberSummary;
@@ -131,23 +153,56 @@ export async function createMember(
     lang: 'en',
     join_date: joinDate,
     left_date: null,
+    is_admin: isAdmin,
+    monthly_fee: monthlyFee,
+    fees_paid: feesPaid,
+    fee_due_date: feeDueDate,
     notices_read_at: nowIso,
     created_at: nowIso,
   });
   saveDemoDb();
   await writeAudit('create_member', { id, name: name.trim(), room: room.trim() });
   return {
-    student: { id, name: name.trim(), room: room.trim(), join_date: joinDate, left_date: null },
+    student: {
+      id,
+      name: name.trim(),
+      room: room.trim(),
+      join_date: joinDate,
+      left_date: null,
+      is_admin: isAdmin,
+      monthly_fee: monthlyFee,
+      fees_paid: feesPaid,
+      fee_due_date: feeDueDate,
+    },
     pin,
   };
 }
 
-export async function updateMember(id: number, name: string, room: string): Promise<void> {
+export async function updateMember(
+  id: number,
+  name: string,
+  room: string,
+  options?: {
+    monthlyFee?: number;
+    feesPaid?: number;
+    feeDueDate?: string | null;
+    isAdmin?: boolean;
+  }
+): Promise<void> {
+  const updates: Record<string, unknown> = {
+    name: name.trim(),
+    room: room.trim(),
+  };
+  if (options?.monthlyFee !== undefined) updates.monthly_fee = options.monthlyFee;
+  if (options?.feesPaid !== undefined) updates.fees_paid = options.feesPaid;
+  if (options?.feeDueDate !== undefined) updates.fee_due_date = options.feeDueDate || null;
+  if (options?.isAdmin !== undefined) updates.is_admin = options.isAdmin;
+
   if (isSupabaseConfigured()) {
     const sb = getSupabase();
     const { error } = await sb
       .from('students')
-      .update({ name: name.trim(), room: room.trim() })
+      .update(updates)
       .eq('id', id)
       .is('left_date', null);
     if (error) throw new Error(error.message);
@@ -157,10 +212,34 @@ export async function updateMember(id: number, name: string, room: string): Prom
     if (row) {
       row.name = name.trim();
       row.room = room.trim();
+      if (options?.monthlyFee !== undefined) row.monthly_fee = options.monthlyFee;
+      if (options?.feesPaid !== undefined) row.fees_paid = options.feesPaid;
+      if (options?.feeDueDate !== undefined) row.fee_due_date = options.feeDueDate || null;
+      if (options?.isAdmin !== undefined) row.is_admin = options.isAdmin;
       saveDemoDb();
     }
   }
-  await writeAudit('update_member', { id, name: name.trim(), room: room.trim() });
+  await writeAudit('update_member', { id, ...updates });
+}
+
+export async function toggleMemberAdmin(id: number, isAdmin: boolean): Promise<void> {
+  if (isSupabaseConfigured()) {
+    const sb = getSupabase();
+    const { error } = await sb
+      .from('students')
+      .update({ is_admin: isAdmin })
+      .eq('id', id)
+      .is('left_date', null);
+    if (error) throw new Error(error.message);
+  } else {
+    const db = getDemoDb();
+    const row = db.students.find((s) => s.id === id && s.left_date === null);
+    if (row) {
+      row.is_admin = isAdmin;
+      saveDemoDb();
+    }
+  }
+  await writeAudit('toggle_member_admin', { id, isAdmin });
 }
 
 export async function resetMemberPin(id: number): Promise<{ pin: string; name: string }> {
