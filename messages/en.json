@@ -245,5 +245,13 @@
   "Details & history": "Details & history",
   "Attendance history (tap to edit)": "Attendance history (tap to edit)",
   "Contact admin to change a marked absence.": "Contact admin to change a marked absence.",
-  "Once marked absent, only admin can change it.": "Once marked absent, only admin can change it."
+  "Once marked absent, only admin can change it.": "Once marked absent, only admin can change it.",
+  "AI": "AI",
+  "AI Assistant": "AI Assistant",
+  "Read-only · Admin only": "Read-only · Admin only",
+  "Ask in English, Hindi, or Marathi...": "Ask in English, Hindi, or Marathi...",
+  "Ask": "Ask",
+  "Enter 6-digit verification code": "Enter 6-digit verification code",
+  "Verify": "Verify",
+  "Invalid or expired code.": "Invalid or expired code."
 }

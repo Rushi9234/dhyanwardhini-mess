@@ -38,8 +38,10 @@ import {
   generateMonthlyCsv,
   previewMarkIds,
 } from '@/server/reports';
+import { askAdminAi } from '@/server/ai';
 import { requireAdminApi } from '@/server/session';
 import type { Meal } from '@/server/types';
+import type { Lang } from '@/lib/i18n';
 import { z } from 'zod';
 
 export async function leaveAdminAction(): Promise<void> {
@@ -298,4 +300,10 @@ export async function downloadLocalBackupAction() {
   await requireAdminApi();
   const json = await generateLocalBackupJson();
   return { ok: true as const, json };
+}
+
+export async function askAdminAiAction(question: string, lang: Lang) {
+  await requireAdminApi();
+  const answer = await askAdminAi(question, lang);
+  return { ok: true as const, answer };
 }

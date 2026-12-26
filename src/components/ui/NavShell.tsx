@@ -6,6 +6,7 @@ import { Logo } from '@/components/art/Logo';
 import { NavIcon, BellIcon, ExitIcon, type NavIconName } from '@/components/art/Icons';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { t, type Lang } from '@/lib/i18n';
+import { MESS_CONFIG } from '@/lib/mess-config';
 
 export interface NavItem {
   href: string;
@@ -22,6 +23,7 @@ export const STUDENT_NAV: NavItem[] = [
 
 export const ADMIN_NAV: NavItem[] = [
   { href: '/admin', labelKey: 'Overview', icon: 'overview' },
+  { href: '/admin/ai', labelKey: 'AI', icon: 'ai' },
   { href: '/admin/mark', labelKey: 'Mark', icon: 'mark' },
   { href: '/admin/members', labelKey: 'Members', icon: 'members' },
   { href: '/admin/menu', labelKey: 'Menu', icon: 'menu' },
@@ -54,7 +56,7 @@ export function TopBar({
         <Link href={mode === 'admin' ? '/admin' : mode === 'student' ? '/' : '/login'} className="flex items-center gap-[9px] leading-[1.05] no-underline text-inherit">
           <Logo className="w-10 h-10 shrink-0" />
           <span className="font-[family-name:var(--font-baloo)] font-bold text-[20px]">
-            <span>Dhyanwardhini</span>
+            <span>{MESS_CONFIG.name}</span>
             <small className="block font-[family-name:var(--font-mukta)] font-medium text-[14px] leading-[1.1]">
               {t(lang, mode === 'admin' ? 'Mess admin' : 'Mess')}
             </small>

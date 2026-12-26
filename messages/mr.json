@@ -245,5 +245,13 @@
   "Details & history": "तपशील व इतिहास",
   "Attendance history (tap to edit)": "हजेरी इतिहास (बदलण्यासाठी टॅप करा)",
   "Contact admin to change a marked absence.": "गैरहजेरी बदलण्यासाठी अ‍ॅडमिनशी संपर्क साधा.",
-  "Once marked absent, only admin can change it.": "एकदा गैरहजर नोंदवल्यावर फक्त अ‍ॅडमिन ते बदलू शकतो."
+  "Once marked absent, only admin can change it.": "एकदा गैरहजर नोंदवल्यावर फक्त अ‍ॅडमिन ते बदलू शकतो.",
+  "AI": "AI",
+  "AI Assistant": "AI मदतनीस",
+  "Read-only · Admin only": "फक्त वाचण्यासाठी · फक्त अ‍ॅडमिन",
+  "Ask in English, Hindi, or Marathi...": "इंग्रजी, हिंदी किंवा मराठीत विचारा...",
+  "Ask": "विचारा",
+  "Enter 6-digit verification code": "६ अंकी पडताळणी कोड टाका",
+  "Verify": "पडताळणी करा",
+  "Invalid or expired code.": "कोड चुकीचा किंवा कालबाह्य झाला आहे."
 }

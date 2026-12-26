@@ -7,6 +7,7 @@ const PATHS = {
   mark: 'M4 5h16v15H4zM8 12l3 3 5-6',
   members: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21q0-7 7-7t7 7M17 4a4 4 0 0 1 0 7M19 14q3 2 3 7',
   menu: 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4',
+  ai: 'M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM5 17l.9 2.1L8 20l-2.1.9L5 23l-.9-2.1L2 20l2.1-.9z',
 } as const;
 
 export type NavIconName = keyof typeof PATHS;

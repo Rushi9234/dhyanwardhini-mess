@@ -8,7 +8,7 @@ import {
   setMyAbsenceSchema,
 } from '@/lib/schemas';
 import { markNoticesRead, setMyAbsence } from '@/server/attendance';
-import { changeStudentPin, loginAdmin, logoutStudent } from '@/server/auth';
+import { changeStudentPin, loginAdmin, logoutStudent, verifyAdmin2faCode } from '@/server/auth';
 import { requireStudentApi } from '@/server/session';
 import type { Meal } from '@/server/types';
 
@@ -88,9 +88,9 @@ export async function logoutAction(): Promise<void> {
 }
 
 export async function adminLoginAction(
-  _prev: { error?: string },
+  _prev: { error?: string; needs2fa?: boolean },
   formData: FormData
-): Promise<{ error?: string }> {
+): Promise<{ error?: string; needs2fa?: boolean }> {
   const student = await requireStudentApi();
   const parsed = adminLoginSchema.safeParse({
     password: formData.get('password'),
@@ -101,6 +101,9 @@ export async function adminLoginAction(
 
   const res = await loginAdmin(student.id, parsed.data.password);
   if (!res.ok) {
+    if (res.reason === 'NEEDS_2FA') {
+      return { needs2fa: true };
+    }
     if (res.reason === 'NOT_ADMIN') {
       return { error: 'You do not have admin access.' };
     }
@@ -108,6 +111,19 @@ export async function adminLoginAction(
       return { error: 'Too many failed attempts. Try again in 15 minutes.' };
     }
     return { error: 'Wrong password.' };
+  }
+  redirect('/admin');
+}
+
+export async function verifyAdmin2faAction(
+  _prev: { error?: string },
+  formData: FormData
+): Promise<{ error?: string }> {
+  const student = await requireStudentApi();
+  const code = String(formData.get('code') ?? '');
+  const ok = await verifyAdmin2faCode(student.id, code);
+  if (!ok) {
+    return { error: 'Invalid or expired code.' };
   }
   redirect('/admin');
 }

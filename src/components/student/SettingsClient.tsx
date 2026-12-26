@@ -10,6 +10,7 @@ import {
   adminLoginAction,
   changeOwnPinAction,
   logoutAction,
+  verifyAdmin2faAction,
 } from '@/app/(student)/actions';
 
 export function SettingsClient({
@@ -32,6 +33,10 @@ export function SettingsClient({
   const { showToast } = useToast();
   const [adminState, adminAction, isAdminPending] = useActionState(
     adminLoginAction,
+    {}
+  );
+  const [twoFaState, twoFaAction, isTwoFaPending] = useActionState(
+    verifyAdmin2faAction,
     {}
   );
 
@@ -143,27 +148,54 @@ export function SettingsClient({
 
         {isAdmin && (
           <Card>
-            <form action={adminAction} className="grid gap-3.5">
-              <h2>{t(lang, 'Admin login')}</h2>
-              <label className="grid gap-1 font-medium">
-                {t(lang, 'Admin password')}
-                <input
-                  name="password"
-                  type="password"
-                  required
-                  autoComplete="off"
-                  className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
-                />
-              </label>
-              {adminState.error && (
-                <p className="text-[var(--red)] font-medium" role="alert">
-                  {t(lang, adminState.error)}
-                </p>
-              )}
-              <Button type="submit" variant="primary" disabled={isAdminPending}>
-                {t(lang, 'Open admin dashboard')}
-              </Button>
-            </form>
+            {adminState.needs2fa ? (
+              <form action={twoFaAction} className="grid gap-3.5">
+                <h2>{t(lang, 'Admin login')}</h2>
+                <label className="grid gap-1 font-medium">
+                  {t(lang, 'Enter 6-digit verification code')}
+                  <input
+                    name="code"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="\d{6}"
+                    maxLength={6}
+                    required
+                    autoComplete="off"
+                    className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
+                  />
+                </label>
+                {twoFaState.error && (
+                  <p className="text-[var(--red)] font-medium" role="alert">
+                    {t(lang, twoFaState.error)}
+                  </p>
+                )}
+                <Button type="submit" variant="primary" disabled={isTwoFaPending}>
+                  {t(lang, 'Verify')}
+                </Button>
+              </form>
+            ) : (
+              <form action={adminAction} className="grid gap-3.5">
+                <h2>{t(lang, 'Admin login')}</h2>
+                <label className="grid gap-1 font-medium">
+                  {t(lang, 'Admin password')}
+                  <input
+                    name="password"
+                    type="password"
+                    required
+                    autoComplete="off"
+                    className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
+                  />
+                </label>
+                {adminState.error && (
+                  <p className="text-[var(--red)] font-medium" role="alert">
+                    {t(lang, adminState.error)}
+                  </p>
+                )}
+                <Button type="submit" variant="primary" disabled={isAdminPending}>
+                  {t(lang, 'Open admin dashboard')}
+                </Button>
+              </form>
+            )}
           </Card>
         )}
       </div>

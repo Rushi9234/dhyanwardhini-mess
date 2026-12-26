@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { Baloo_2, Mukta } from 'next/font/google';
 import { ToastProvider } from '@/components/ui/Toast';
+import { SplashIntro } from '@/components/ui/SplashIntro';
 import { normalizeLang } from '@/lib/i18n';
+import { MESS_CONFIG } from '@/lib/mess-config';
 import './globals.css';
 
 const baloo = Baloo_2({
@@ -20,8 +22,8 @@ const mukta = Mukta({
 });
 
 export const metadata: Metadata = {
-  title: 'Dhyanwardhini Mess',
-  description: 'Hostel mess attendance for Dhyanwardhini Mess',
+  title: `${MESS_CONFIG.name} ${MESS_CONFIG.subtitle}`,
+  description: `Hostel mess attendance for ${MESS_CONFIG.name} ${MESS_CONFIG.subtitle}`,
 };
 
 export default async function RootLayout({
@@ -35,6 +37,7 @@ export default async function RootLayout({
   return (
     <html lang={lang} className={`${baloo.variable} ${mukta.variable}`}>
       <body>
+        <SplashIntro />
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

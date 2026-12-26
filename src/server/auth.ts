@@ -1,6 +1,8 @@
 import 'server-only';
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { cookies } from 'next/headers';
+import { SignJWT, jwtVerify } from 'jose';
 import { getSupabase, isSupabaseConfigured } from './db';
 import { getDemoDb, saveDemoDb } from './demo-store';
 import {
@@ -165,7 +167,7 @@ export async function logoutStudent(): Promise<void> {
 export async function loginAdmin(
   studentId: number,
   password: string
-): Promise<{ ok: true } | { ok: false; reason: 'LOCKED' | 'INVALID' | 'NOT_ADMIN' }> {
+): Promise<{ ok: true } | { ok: false; reason: 'LOCKED' | 'INVALID' | 'NOT_ADMIN' | 'NEEDS_2FA' }> {
   if (isSupabaseConfigured()) {
     const sb = getSupabase();
     const { data: st } = await sb
@@ -224,8 +226,88 @@ export async function loginAdmin(
   }
 
   await clearAttempts(key);
+
+  if (process.env.ADMIN_2FA_ENABLED === 'true') {
+    const code = String(crypto.randomInt(100000, 1000000));
+    const codeHash = await bcrypt.hash(code, 10);
+    const secret = new TextEncoder().encode(
+      process.env.SESSION_SECRET?.trim() || 'dev-2fa-fallback-secret'
+    );
+    const challengeToken = await new SignJWT({
+      sid: studentId,
+      av: adminVersion,
+      ch: codeHash,
+    })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setExpirationTime('5m')
+      .sign(secret);
+
+    const store = await cookies();
+    store.set('mess_admin_2fa', challengeToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 300,
+    });
+
+    const resendKey = process.env.RESEND_API_KEY?.trim();
+    const adminEmail = process.env.ADMIN_EMAIL?.trim();
+    if (resendKey && adminEmail) {
+      try {
+        await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${resendKey}`,
+          },
+          body: JSON.stringify({
+            from: 'Dhyanwardhini Mess <onboarding@resend.dev>',
+            to: [adminEmail],
+            subject: 'Admin 2FA Verification Code',
+            text: `Your Dhyanwardhini Mess admin verification code is: ${code} (expires in 5 minutes).`,
+          }),
+        });
+      } catch {
+        // Ignore email transport error
+      }
+    }
+    return { ok: false, reason: 'NEEDS_2FA' };
+  }
+
   await setAdminCookie(studentId, adminVersion);
   return { ok: true };
+}
+
+export async function verifyAdmin2faCode(
+  studentId: number,
+  code: string
+): Promise<boolean> {
+  const store = await cookies();
+  const token = store.get('mess_admin_2fa')?.value;
+  if (!token) return false;
+
+  try {
+    const secret = new TextEncoder().encode(
+      process.env.SESSION_SECRET?.trim() || 'dev-2fa-fallback-secret'
+    );
+    const { payload } = await jwtVerify(token, secret);
+    if (
+      payload.sid !== studentId ||
+      typeof payload.av !== 'number' ||
+      typeof payload.ch !== 'string'
+    ) {
+      return false;
+    }
+    const ok = await bcrypt.compare(code.trim(), payload.ch);
+    if (!ok) return false;
+
+    store.delete('mess_admin_2fa');
+    await setAdminCookie(studentId, payload.av);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function leaveAdmin(): Promise<void> {

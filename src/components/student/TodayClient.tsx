@@ -218,66 +218,71 @@ export function TodayClient({
                 </span>
               </div>
 
-              <Thali
-                meal={meal}
-                empty={absent || closed}
-                ariaLabel={t(lang, absent || closed ? 'Empty plate' : 'Full thali')}
-              />
+              <div className="grid grid-cols-[92px_minmax(0,1fr)] sm:grid-cols-1 gap-3 items-center">
+                <Thali
+                  meal={meal}
+                  empty={absent || closed}
+                  ariaLabel={t(lang, absent || closed ? 'Empty plate' : 'Full thali')}
+                  className="w-[92px] sm:w-full sm:max-w-[210px] mx-auto block"
+                />
 
-              <div>
-                <p
-                  className={`font-[family-name:var(--font-baloo)] font-bold text-[21px] leading-[1.2] ${
-                    absent && !closed ? 'text-[var(--red)]' : ''
-                  }`}
-                >
-                  {closed
-                    ? t(lang, isLunch ? 'No lunch today' : 'No dinner today')
-                    : absent
-                    ? t(lang, 'You are marked absent')
-                    : t(lang, 'You are counted present')}
-                </p>
-                {!closed && menuText && (
-                  <p className="text-[var(--soft)] mt-1">{menuText}</p>
-                )}
-                {abs?.markedBy === 'admin' && !closed && (
-                  <p className="text-[var(--soft)] text-[14px] mt-1">
-                    {t(lang, 'Marked by admin')}
-                  </p>
-                )}
-              </div>
-
-              {!closed && (
-                <>
-                  {!open ? (
-                    <Button disabled className="w-full min-h-[52px] text-[18px]">
-                      {t(lang, absent ? 'Absence locked' : 'Attendance locked')}
-                    </Button>
-                  ) : absent ? (
-                    <Button disabled className="w-full min-h-[52px] text-[18px]">
-                      {t(lang, 'Absence locked')}
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="primary"
-                      onClick={() => handleToggle(initialData.today, meal)}
-                      disabled={pendingKeys.has(`${initialData.today}|${meal}`)}
-                      className="w-full min-h-[52px] text-[18px]"
+                <div className="grid gap-2">
+                  <div>
+                    <p
+                      className={`font-[family-name:var(--font-baloo)] font-bold text-[19px] sm:text-[21px] leading-[1.2] ${
+                        absent && !closed ? 'text-[var(--red)]' : ''
+                      }`}
                     >
-                      {t(lang, 'Mark absent')}
-                    </Button>
-                  )}
-
-                  {open && (
-                    <p className="text-[var(--soft)] text-[14px]">
-                      {absent
-                        ? t(lang, 'Once marked absent, only admin can change it.')
-                        : t(lang, 'Change it any time before {t}.', {
-                            t: formatTime12(deadlineStr),
-                          })}
+                      {closed
+                        ? t(lang, isLunch ? 'No lunch today' : 'No dinner today')
+                        : absent
+                        ? t(lang, 'You are marked absent')
+                        : t(lang, 'You are counted present')}
                     </p>
+                    {!closed && menuText && (
+                      <p className="text-[var(--soft)] text-[14px] sm:text-[16px] mt-0.5">{menuText}</p>
+                    )}
+                    {abs?.markedBy === 'admin' && !closed && (
+                      <p className="text-[var(--soft)] text-[13px] mt-0.5">
+                        {t(lang, 'Marked by admin')}
+                      </p>
+                    )}
+                  </div>
+
+                  {!closed && (
+                    <>
+                      {!open ? (
+                        <Button disabled className="w-full min-h-[46px] sm:min-h-[52px] text-[16px] sm:text-[18px]">
+                          {t(lang, absent ? 'Absence locked' : 'Attendance locked')}
+                        </Button>
+                      ) : absent ? (
+                        <Button disabled className="w-full min-h-[46px] sm:min-h-[52px] text-[16px] sm:text-[18px]">
+                          {t(lang, 'Absence locked')}
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="primary"
+                          onClick={() => handleToggle(initialData.today, meal)}
+                          disabled={pendingKeys.has(`${initialData.today}|${meal}`)}
+                          className="w-full min-h-[46px] sm:min-h-[52px] text-[16px] sm:text-[18px]"
+                        >
+                          {t(lang, 'Mark absent')}
+                        </Button>
+                      )}
+
+                      {open && (
+                        <p className="text-[var(--soft)] text-[13px] sm:text-[14px]">
+                          {absent
+                            ? t(lang, 'Once marked absent, only admin can change it.')
+                            : t(lang, 'Change it any time before {t}.', {
+                                t: formatTime12(deadlineStr),
+                              })}
+                        </p>
+                      )}
+                    </>
                   )}
-                </>
-              )}
+                </div>
+              </div>
             </Card>
           );
         })}
