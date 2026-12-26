@@ -236,5 +236,14 @@
   "Due {d}": "Due {d}",
   "Lunch (Absent)": "Lunch (Absent)",
   "Dinner (Absent)": "Dinner (Absent)",
-  "Marked paid": "Marked paid"
+  "Marked paid": "Marked paid",
+  "Mobile (optional)": "Mobile (optional)",
+  "Email (optional)": "Email (optional)",
+  "Last renewal date": "Last renewal date",
+  "Joined": "Joined",
+  "Overdue": "Overdue",
+  "Details & history": "Details & history",
+  "Attendance history (tap to edit)": "Attendance history (tap to edit)",
+  "Contact admin to change a marked absence.": "Contact admin to change a marked absence.",
+  "Once marked absent, only admin can change it.": "Once marked absent, only admin can change it."
 }

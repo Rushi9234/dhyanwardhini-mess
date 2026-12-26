@@ -46,6 +46,9 @@ export const memberCreateSchema = z.object({
   monthlyFee: z.coerce.number().int().min(0).max(100000).default(0),
   feesPaid: z.coerce.number().int().min(0).max(100000).default(0),
   feeDueDate: z.union([ymdSchema, z.literal('')]).optional(),
+  phone: z.string().trim().max(20).default(''),
+  email: z.string().trim().max(120).default(''),
+  lastRenewalDate: z.union([ymdSchema, z.literal('')]).optional(),
   isAdmin: z.boolean().default(false),
 });
 
@@ -56,6 +59,9 @@ export const memberUpdateSchema = z.object({
   monthlyFee: z.coerce.number().int().min(0).max(100000).default(0),
   feesPaid: z.coerce.number().int().min(0).max(100000).default(0),
   feeDueDate: z.union([ymdSchema, z.literal('')]).optional(),
+  phone: z.string().trim().max(20).default(''),
+  email: z.string().trim().max(120).default(''),
+  lastRenewalDate: z.union([ymdSchema, z.literal('')]).optional(),
   isAdmin: z.boolean().optional(),
 });
 

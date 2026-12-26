@@ -119,6 +119,9 @@ function createInitialDb(): DemoDatabase {
       monthly_fee: monthlyFee,
       fees_paid: feesPaid,
       fee_due_date: feeDueDate,
+      phone: `98${String(10000000 + id * 12345).slice(0, 8)}`,
+      email: `student${id}@mess.local`,
+      last_renewal_date: addDays(today, -30),
       notices_read_at: nowIso,
       created_at: nowIso,
     };
@@ -242,6 +245,9 @@ export function demoSetMyAbsence(
   absent: boolean,
   at: Date = new Date()
 ): number {
+  if (!absent) {
+    throw new Error('ABSENCE_LOCKED');
+  }
   const db = getDemoDb();
   const span = diffDays(from, to);
   if (span < 0 || span > 60) {

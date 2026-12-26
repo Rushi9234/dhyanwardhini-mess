@@ -16,6 +16,7 @@ import { leaveAdmin } from '@/server/auth';
 import {
   createMember,
   deleteMember,
+  getStudentHistoryForAdmin,
   importMembersCsv,
   markMemberPaid,
   resetMemberPin,
@@ -79,6 +80,9 @@ export async function createMemberAction(input: {
   monthlyFee?: number;
   feesPaid?: number;
   feeDueDate?: string;
+  phone?: string;
+  email?: string;
+  lastRenewalDate?: string;
   isAdmin?: boolean;
 }) {
   await requireAdminApi();
@@ -90,6 +94,9 @@ export async function createMemberAction(input: {
     monthlyFee: parsed.data.monthlyFee,
     feesPaid: parsed.data.feesPaid,
     feeDueDate: parsed.data.feeDueDate || null,
+    phone: parsed.data.phone,
+    email: parsed.data.email,
+    lastRenewalDate: parsed.data.lastRenewalDate || null,
     isAdmin: parsed.data.isAdmin,
   });
   revalidatePath('/admin/members');
@@ -104,6 +111,9 @@ export async function updateMemberAction(input: {
   monthlyFee?: number;
   feesPaid?: number;
   feeDueDate?: string;
+  phone?: string;
+  email?: string;
+  lastRenewalDate?: string;
   isAdmin?: boolean;
 }) {
   await requireAdminApi();
@@ -115,6 +125,9 @@ export async function updateMemberAction(input: {
     monthlyFee: parsed.data.monthlyFee,
     feesPaid: parsed.data.feesPaid,
     feeDueDate: parsed.data.feeDueDate || null,
+    phone: parsed.data.phone,
+    email: parsed.data.email,
+    lastRenewalDate: parsed.data.lastRenewalDate || null,
     isAdmin: parsed.data.isAdmin,
   });
   revalidatePath('/admin/members');
@@ -122,6 +135,11 @@ export async function updateMemberAction(input: {
   revalidatePath('/');
   revalidatePath('/settings');
   return { ok: true as const };
+}
+
+export async function getStudentHistoryAction(studentId: number) {
+  await requireAdminApi();
+  return getStudentHistoryForAdmin(studentId, 14);
 }
 
 export async function toggleMemberAdminAction(id: number, isAdmin: boolean) {

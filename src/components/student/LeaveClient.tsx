@@ -11,7 +11,7 @@ import { useToast } from '@/components/ui/Toast';
 import { addDays, diffDays, formatShortDate } from '@/lib/dates';
 import { t, type Lang } from '@/lib/i18n';
 import type { Meal } from '@/server/types';
-import { applyLeaveAction, toggleMealAction } from '@/app/(student)/actions';
+import { applyLeaveAction } from '@/app/(student)/actions';
 
 interface LeaveItem {
   date: string;
@@ -73,19 +73,6 @@ export function LeaveClient({
         ? t(lang, '{n} meal marked absent', { n: res.changed })
         : t(lang, '{n} meals marked absent', { n: res.changed });
     showToast(msg);
-    startTransition(() => router.refresh());
-  };
-
-  const handleCancel = async (date: string, meal: Meal) => {
-    const res = await toggleMealAction({ date, meal, absent: false });
-    if (!res.ok) {
-      showToast(t(lang, 'The deadline for this meal has passed.'));
-      router.refresh();
-      return;
-    }
-    showToast(
-      t(lang, 'Absence cancelled for {d}', { d: formatShortDate(date, lang) })
-    );
     startTransition(() => router.refresh());
   };
 
@@ -155,7 +142,10 @@ export function LeaveClient({
         </Card>
 
         <Card>
-          <h2 className="mb-3">{t(lang, 'Your upcoming absences')}</h2>
+          <h2 className="mb-1">{t(lang, 'Your upcoming absences')}</h2>
+          <p className="text-[var(--soft)] text-[14px] mb-3">
+            {t(lang, 'Contact admin to change a marked absence.')}
+          </p>
           {items.length === 0 ? (
             <p className="text-[var(--soft)]">
               {t(lang, 'None. You are counted present for every meal.')}
@@ -178,16 +168,7 @@ export function LeaveClient({
                       </div>
                     )}
                   </div>
-                  {item.canCancel ? (
-                    <Button
-                      onClick={() => handleCancel(item.date, item.meal)}
-                      disabled={isPending}
-                    >
-                      {t(lang, 'Cancel')}
-                    </Button>
-                  ) : (
-                    <span className="tag">{t(lang, 'Locked')}</span>
-                  )}
+                  <span className="tag">{t(lang, 'Locked')}</span>
                 </div>
               ))}
             </div>

@@ -122,21 +122,25 @@ export function TodayClient({
     if (pendingKeys.has(key)) return;
 
     const current = getAbsence(date, meal);
-    const nextAbsent = !current;
+    if (current) {
+      showToast(t(lang, 'Once marked absent, only admin can change it.'));
+      return;
+    }
+
     const snapshot = absences;
-    const nextList = nextAbsent
-      ? [...absences, { date, meal, markedBy: 'student' as const }]
-      : absences.filter((a) => !(a.date === date && a.meal === meal));
+    const nextList = [...absences, { date, meal, markedBy: 'student' as const }];
 
     setPendingKeys((prev) => new Set(prev).add(key));
     setOverride({ base: initialData.absences, list: nextList });
 
     try {
-      const res = await toggleMealAction({ date, meal, absent: nextAbsent });
+      const res = await toggleMealAction({ date, meal, absent: true });
       if (!res.ok) {
         setOverride({ base: initialData.absences, list: snapshot });
         const msg =
-          res.code === 'DEADLINE_PASSED'
+          res.code === 'ABSENCE_LOCKED'
+            ? t(lang, 'Once marked absent, only admin can change it.')
+            : res.code === 'DEADLINE_PASSED'
             ? t(lang, 'The deadline for this meal has passed.')
             : t(lang, 'Pick today or a later day.');
         showToast(msg);
@@ -146,26 +150,7 @@ export function TodayClient({
 
       const mealName = t(lang, meal === 'lunch' ? 'Lunch' : 'Dinner');
       const dateStr = formatShortDate(date, lang);
-      const toastMsg = nextAbsent
-        ? t(lang, '{x}, {d}: marked absent', { x: mealName, d: dateStr })
-        : t(lang, '{x}, {d}: counted present', { x: mealName, d: dateStr });
-
-      showToast(toastMsg, {
-        undoLabel: t(lang, 'Undo'),
-        onUndo: async () => {
-          const undoRes = await toggleMealAction({
-            date,
-            meal,
-            absent: !nextAbsent,
-          });
-          if (!undoRes.ok) {
-            showToast(t(lang, 'The deadline for this meal has passed.'));
-            router.refresh();
-          } else {
-            router.refresh();
-          }
-        },
-      });
+      showToast(t(lang, '{x}, {d}: marked absent', { x: mealName, d: dateStr }));
     } finally {
       setPendingKeys((prev) => {
         const next = new Set(prev);
@@ -268,12 +253,8 @@ export function TodayClient({
                       {t(lang, absent ? 'Absence locked' : 'Attendance locked')}
                     </Button>
                   ) : absent ? (
-                    <Button
-                      onClick={() => handleToggle(initialData.today, meal)}
-                      disabled={pendingKeys.has(`${initialData.today}|${meal}`)}
-                      className="w-full min-h-[52px] text-[18px]"
-                    >
-                      {t(lang, 'Undo, I will eat')}
+                    <Button disabled className="w-full min-h-[52px] text-[18px]">
+                      {t(lang, 'Absence locked')}
                     </Button>
                   ) : (
                     <Button
@@ -288,9 +269,11 @@ export function TodayClient({
 
                   {open && (
                     <p className="text-[var(--soft)] text-[14px]">
-                      {t(lang, 'Change it any time before {t}.', {
-                        t: formatTime12(deadlineStr),
-                      })}
+                      {absent
+                        ? t(lang, 'Once marked absent, only admin can change it.')
+                        : t(lang, 'Change it any time before {t}.', {
+                            t: formatTime12(deadlineStr),
+                          })}
                     </p>
                   )}
                 </>
@@ -301,8 +284,11 @@ export function TodayClient({
       </div>
 
       {feeReminder && !feeDismissed && (
-        <Card className="w-full border-[var(--red)] bg-[var(--redbg)] flex items-center justify-between gap-3">
-          <p className="font-bold text-[var(--red)]">
+        <div
+          role="alert"
+          className="fixed top-4 right-4 left-4 sm:left-auto sm:max-w-[420px] z-50 rounded-[14px] border-2 border-[var(--red)] bg-[var(--card)] shadow-2xl p-3.5 flex items-center justify-between gap-3"
+        >
+          <p className="font-bold text-[15px] text-[var(--red)]">
             {t(
               lang,
               feeReminder.overdue
@@ -318,18 +304,18 @@ export function TodayClient({
             type="button"
             onClick={() => setFeeDismissed(true)}
             aria-label={t(lang, 'Dismiss')}
-            className="min-h-[44px] min-w-[44px] rounded-[10px] font-bold text-[var(--red)] hover:bg-[#0001] cursor-pointer shrink-0"
+            className="min-h-[44px] min-w-[44px] rounded-[10px] font-bold text-[var(--red)] hover:bg-[var(--redbg)] cursor-pointer shrink-0"
           >
             ✕
           </button>
-        </Card>
+        </div>
       )}
 
       <Card>
         <div className="mb-3">
           <h2>{t(lang, 'Next 7 days')}</h2>
           <p className="text-[var(--soft)] text-[15px]">
-            {t(lang, 'Tap a meal to mark it absent. Tap again to undo.')}
+            {t(lang, 'Once marked absent, only admin can change it.')}
           </p>
         </div>
 
@@ -373,7 +359,7 @@ export function TodayClient({
                     <Button
                       key={m}
                       variant={isAbsent ? 'warn' : 'default'}
-                      disabled={pendingKeys.has(key)}
+                      disabled={isAbsent || pendingKeys.has(key)}
                       onClick={() => handleToggle(d, m)}
                       aria-label={t(
                         lang,

@@ -159,7 +159,13 @@ export async function setMyAbsence(
   to: string,
   meals: Meal[],
   absent: boolean
-): Promise<{ ok: true; changed: number } | { ok: false; code: 'DEADLINE_PASSED' | 'BAD_RANGE' | 'NO_STUDENT' }> {
+): Promise<
+  | { ok: true; changed: number }
+  | { ok: false; code: 'DEADLINE_PASSED' | 'BAD_RANGE' | 'NO_STUDENT' | 'ABSENCE_LOCKED' }
+> {
+  if (!absent) {
+    return { ok: false, code: 'ABSENCE_LOCKED' };
+  }
   if (isSupabaseConfigured()) {
     const sb = getSupabase();
     const { data, error } = await sb.rpc('set_my_absence', {
@@ -172,6 +178,7 @@ export async function setMyAbsence(
 
     if (error) {
       const msg = error.message || '';
+      if (msg.includes('ABSENCE_LOCKED')) return { ok: false, code: 'ABSENCE_LOCKED' };
       if (msg.includes('BAD_RANGE')) return { ok: false, code: 'BAD_RANGE' };
       if (msg.includes('NO_STUDENT')) return { ok: false, code: 'NO_STUDENT' };
       if (msg.includes('DEADLINE_PASSED')) return { ok: false, code: 'DEADLINE_PASSED' };
@@ -186,7 +193,12 @@ export async function setMyAbsence(
     return { ok: true, changed };
   } catch (err) {
     const msg = err instanceof Error ? err.message : '';
-    if (msg === 'BAD_RANGE' || msg === 'NO_STUDENT' || msg === 'DEADLINE_PASSED') {
+    if (
+      msg === 'BAD_RANGE' ||
+      msg === 'NO_STUDENT' ||
+      msg === 'DEADLINE_PASSED' ||
+      msg === 'ABSENCE_LOCKED'
+    ) {
       return { ok: false, code: msg };
     }
     throw err;

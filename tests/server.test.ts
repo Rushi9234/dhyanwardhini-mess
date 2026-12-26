@@ -106,7 +106,7 @@ describe('server auth, deadlines, and counts', () => {
     expect(await getAdminSession()).toBeNull();
   });
 
-  it('enforces IST deadlines (10:29:59 allowed, 10:30:00 refused, 17:30:00 refused) and closed meals', () => {
+  it('enforces IST deadlines (10:29:59 allowed, 10:30:00 refused, 17:30:00 refused), locks student unmarking, and respects closed meals', () => {
     const today = istToday();
     const [y, m, d] = today.split('-').map(Number);
 
@@ -114,9 +114,12 @@ describe('server auth, deadlines, and counts', () => {
     const beforeLunch = new Date(Date.UTC(y, m - 1, d, 4, 59, 59));
     expect(demoSetMyAbsence(13, today, today, ['lunch'], true, beforeLunch)).toBe(1);
 
+    // Student cannot unmark/delete an absence once marked
+    expect(() => demoSetMyAbsence(13, today, today, ['lunch'], false, beforeLunch)).toThrow('ABSENCE_LOCKED');
+
     // 10:30:00 IST = 05:00:00 UTC -> refused
     const atLunch = new Date(Date.UTC(y, m - 1, d, 5, 0, 0));
-    expect(() => demoSetMyAbsence(13, today, today, ['lunch'], false, atLunch)).toThrow('DEADLINE_PASSED');
+    expect(() => demoSetMyAbsence(13, today, today, ['lunch'], true, atLunch)).toThrow('DEADLINE_PASSED');
 
     // 17:30:00 IST = 12:00:00 UTC -> refused for dinner
     const atDinner = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));

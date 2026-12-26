@@ -1,9 +1,10 @@
 import 'server-only';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { istToday } from '@/lib/dates';
+import { addDays, istToday } from '@/lib/dates';
 import { getSupabase, isSupabaseConfigured } from './db';
 import { getDemoDb, saveDemoDb } from './demo-store';
+import type { Meal } from './types';
 
 const BCRYPT_COST = 12;
 
@@ -21,6 +22,9 @@ export interface MemberSummary {
   monthly_fee: number;
   fees_paid: number;
   fee_due_date: string | null;
+  phone: string;
+  email: string;
+  last_renewal_date: string | null;
 }
 
 async function writeAudit(action: string, details: Record<string, unknown>) {
@@ -46,7 +50,9 @@ export async function listActiveMembers(query?: string): Promise<MemberSummary[]
     const sb = getSupabase();
     const { data, error } = await sb
       .from('students')
-      .select('id, name, room, join_date, left_date, is_admin, monthly_fee, fees_paid, fee_due_date')
+      .select(
+        'id, name, room, join_date, left_date, is_admin, monthly_fee, fees_paid, fee_due_date, phone, email, last_renewal_date'
+      )
       .is('left_date', null)
       .order('id', { ascending: true });
     if (error) throw new Error(error.message);
@@ -56,7 +62,9 @@ export async function listActiveMembers(query?: string): Promise<MemberSummary[]
       (m) =>
         String(m.id).includes(q) ||
         m.name.toLowerCase().includes(q) ||
-        m.room.toLowerCase().includes(q)
+        m.room.toLowerCase().includes(q) ||
+        m.phone.toLowerCase().includes(q) ||
+        m.email.toLowerCase().includes(q)
     );
   }
 
@@ -73,6 +81,9 @@ export async function listActiveMembers(query?: string): Promise<MemberSummary[]
       monthly_fee: s.monthly_fee,
       fees_paid: s.fees_paid,
       fee_due_date: s.fee_due_date,
+      phone: s.phone,
+      email: s.email,
+      last_renewal_date: s.last_renewal_date,
     }))
     .sort((a, b) => a.id - b.id);
 
@@ -81,7 +92,9 @@ export async function listActiveMembers(query?: string): Promise<MemberSummary[]
     (m) =>
       String(m.id).includes(q) ||
       m.name.toLowerCase().includes(q) ||
-      m.room.toLowerCase().includes(q)
+      m.room.toLowerCase().includes(q) ||
+      m.phone.toLowerCase().includes(q) ||
+      m.email.toLowerCase().includes(q)
   );
 }
 
@@ -106,6 +119,9 @@ export async function createMember(
     monthlyFee?: number;
     feesPaid?: number;
     feeDueDate?: string | null;
+    phone?: string;
+    email?: string;
+    lastRenewalDate?: string | null;
     isAdmin?: boolean;
   }
 ): Promise<{ student: MemberSummary; pin: string }> {
@@ -115,6 +131,9 @@ export async function createMember(
   const monthlyFee = options?.monthlyFee ?? 0;
   const feesPaid = options?.feesPaid ?? 0;
   const feeDueDate = options?.feeDueDate || null;
+  const phone = (options?.phone ?? '').trim();
+  const email = (options?.email ?? '').trim();
+  const lastRenewalDate = options?.lastRenewalDate || null;
   const isAdmin = options?.isAdmin ?? false;
 
   if (isSupabaseConfigured()) {
@@ -131,8 +150,13 @@ export async function createMember(
         monthly_fee: monthlyFee,
         fees_paid: feesPaid,
         fee_due_date: feeDueDate,
+        phone,
+        email,
+        last_renewal_date: lastRenewalDate,
       })
-      .select('id, name, room, join_date, left_date, is_admin, monthly_fee, fees_paid, fee_due_date')
+      .select(
+        'id, name, room, join_date, left_date, is_admin, monthly_fee, fees_paid, fee_due_date, phone, email, last_renewal_date'
+      )
       .single();
     if (error) throw new Error(error.message);
     const student = data as MemberSummary;
@@ -157,6 +181,9 @@ export async function createMember(
     monthly_fee: monthlyFee,
     fees_paid: feesPaid,
     fee_due_date: feeDueDate,
+    phone,
+    email,
+    last_renewal_date: lastRenewalDate,
     notices_read_at: nowIso,
     created_at: nowIso,
   });
@@ -173,6 +200,9 @@ export async function createMember(
       monthly_fee: monthlyFee,
       fees_paid: feesPaid,
       fee_due_date: feeDueDate,
+      phone,
+      email,
+      last_renewal_date: lastRenewalDate,
     },
     pin,
   };
@@ -186,6 +216,9 @@ export async function updateMember(
     monthlyFee?: number;
     feesPaid?: number;
     feeDueDate?: string | null;
+    phone?: string;
+    email?: string;
+    lastRenewalDate?: string | null;
     isAdmin?: boolean;
   }
 ): Promise<void> {
@@ -196,6 +229,9 @@ export async function updateMember(
   if (options?.monthlyFee !== undefined) updates.monthly_fee = options.monthlyFee;
   if (options?.feesPaid !== undefined) updates.fees_paid = options.feesPaid;
   if (options?.feeDueDate !== undefined) updates.fee_due_date = options.feeDueDate || null;
+  if (options?.phone !== undefined) updates.phone = options.phone.trim();
+  if (options?.email !== undefined) updates.email = options.email.trim();
+  if (options?.lastRenewalDate !== undefined) updates.last_renewal_date = options.lastRenewalDate || null;
   if (options?.isAdmin !== undefined) updates.is_admin = options.isAdmin;
 
   if (isSupabaseConfigured()) {
@@ -215,11 +251,58 @@ export async function updateMember(
       if (options?.monthlyFee !== undefined) row.monthly_fee = options.monthlyFee;
       if (options?.feesPaid !== undefined) row.fees_paid = options.feesPaid;
       if (options?.feeDueDate !== undefined) row.fee_due_date = options.feeDueDate || null;
+      if (options?.phone !== undefined) row.phone = options.phone.trim();
+      if (options?.email !== undefined) row.email = options.email.trim();
+      if (options?.lastRenewalDate !== undefined) row.last_renewal_date = options.lastRenewalDate || null;
       if (options?.isAdmin !== undefined) row.is_admin = options.isAdmin;
       saveDemoDb();
     }
   }
   await writeAudit('update_member', { id, ...updates });
+}
+
+export async function getStudentHistoryForAdmin(
+  studentId: number,
+  days = 14
+): Promise<{
+  date: string;
+  lunchAbsent: boolean;
+  dinnerAbsent: boolean;
+}[]> {
+  const today = istToday();
+  const from = addDays(today, -(days - 1));
+  const absSet = new Set<string>();
+
+  if (isSupabaseConfigured()) {
+    const sb = getSupabase();
+    const { data } = await sb
+      .from('absences')
+      .select('meal_date, meal')
+      .eq('student_id', studentId)
+      .gte('meal_date', from)
+      .lte('meal_date', today);
+    for (const r of (data ?? []) as { meal_date: string; meal: Meal }[]) {
+      absSet.add(`${r.meal_date}|${r.meal}`);
+    }
+  } else {
+    const db = getDemoDb();
+    for (const a of db.absences) {
+      if (a.student_id === studentId && a.meal_date >= from && a.meal_date <= today) {
+        absSet.add(`${a.meal_date}|${a.meal}`);
+      }
+    }
+  }
+
+  const out: { date: string; lunchAbsent: boolean; dinnerAbsent: boolean }[] = [];
+  for (let i = 0; i < days; i++) {
+    const d = addDays(today, -i);
+    out.push({
+      date: d,
+      lunchAbsent: absSet.has(`${d}|lunch`),
+      dinnerAbsent: absSet.has(`${d}|dinner`),
+    });
+  }
+  return out;
 }
 
 export async function toggleMemberAdmin(id: number, isAdmin: boolean): Promise<void> {

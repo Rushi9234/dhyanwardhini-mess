@@ -8,12 +8,15 @@ import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Segmented } from '@/components/ui/Segmented';
 import { useToast } from '@/components/ui/Toast';
+import { formatShortDate, istToday } from '@/lib/dates';
 import { t, type Lang } from '@/lib/i18n';
 import type { MemberSummary } from '@/server/members';
 import {
+  adminMarkAction,
   createMemberAction,
   deleteMemberAction,
   downloadMembersFeesCsvAction,
+  getStudentHistoryAction,
   importMembersCsvAction,
   markMemberPaidAction,
   resetMemberPinAction,
@@ -36,11 +39,14 @@ export function MembersClient({
   const router = useRouter();
   const { showToast } = useToast();
   const [isPending, startTransition] = useTransition();
+  const today = istToday();
 
   const [filter, setFilter] = useState<'all' | 'pending' | 'admins'>(initialFilter);
   const [query, setQuery] = useState('');
   const [newName, setNewName] = useState('');
   const [newRoom, setNewRoom] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+  const [newEmail, setNewEmail] = useState('');
   const [newMonthlyFee, setNewMonthlyFee] = useState('3000');
   const [newFeesPaid, setNewFeesPaid] = useState('0');
   const [newDueDate, setNewDueDate] = useState('');
@@ -50,10 +56,19 @@ export function MembersClient({
   const [editing, setEditing] = useState<MemberSummary | null>(null);
   const [editName, setEditName] = useState('');
   const [editRoom, setEditRoom] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editEmail, setEditEmail] = useState('');
   const [editMonthlyFee, setEditMonthlyFee] = useState('0');
   const [editFeesPaid, setEditFeesPaid] = useState('0');
   const [editDueDate, setEditDueDate] = useState('');
+  const [editRenewalDate, setEditRenewalDate] = useState('');
   const [editIsAdmin, setEditIsAdmin] = useState(false);
+
+  const [detailMember, setDetailMember] = useState<MemberSummary | null>(null);
+  const [historyRows, setHistoryRows] = useState<
+    { date: string; lunchAbsent: boolean; dinnerAbsent: boolean }[]
+  >([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   const [deleting, setDeleting] = useState<MemberSummary | null>(null);
 
@@ -73,7 +88,9 @@ export function MembersClient({
       return (
         String(m.id).includes(q) ||
         m.name.toLowerCase().includes(q) ||
-        m.room.toLowerCase().includes(q)
+        m.room.toLowerCase().includes(q) ||
+        m.phone.toLowerCase().includes(q) ||
+        m.email.toLowerCase().includes(q)
       );
     });
   }, [members, query, filter]);
@@ -99,6 +116,8 @@ export function MembersClient({
     const res = await createMemberAction({
       name: newName,
       room: newRoom,
+      phone: newPhone,
+      email: newEmail,
       monthlyFee: Number(newMonthlyFee) || 0,
       feesPaid: Number(newFeesPaid) || 0,
       feeDueDate: newDueDate,
@@ -110,6 +129,8 @@ export function MembersClient({
     }
     setNewName('');
     setNewRoom('');
+    setNewPhone('');
+    setNewEmail('');
     setNewMonthlyFee('3000');
     setNewFeesPaid('0');
     setNewDueDate('');
@@ -131,9 +152,12 @@ export function MembersClient({
       id: editing.id,
       name: editName,
       room: editRoom,
+      phone: editPhone,
+      email: editEmail,
       monthlyFee: Number(editMonthlyFee) || 0,
       feesPaid: Number(editFeesPaid) || 0,
       feeDueDate: editDueDate,
+      lastRenewalDate: editRenewalDate,
       isAdmin: editIsAdmin,
     });
     if (!res.ok) {
@@ -141,6 +165,45 @@ export function MembersClient({
       return;
     }
     setEditing(null);
+    showToast(t(lang, 'Saved'));
+    startTransition(() => router.refresh());
+  };
+
+  const openDetails = async (m: MemberSummary) => {
+    setDetailMember(m);
+    setHistoryLoading(true);
+    try {
+      const rows = await getStudentHistoryAction(m.id);
+      setHistoryRows(rows);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const toggleHistoryMeal = async (
+    studentId: number,
+    date: string,
+    meal: 'lunch' | 'dinner',
+    currentlyAbsent: boolean
+  ) => {
+    const nextAbsent = !currentlyAbsent;
+    setHistoryRows((prev) =>
+      prev.map((r) =>
+        r.date === date
+          ? {
+              ...r,
+              lunchAbsent: meal === 'lunch' ? nextAbsent : r.lunchAbsent,
+              dinnerAbsent: meal === 'dinner' ? nextAbsent : r.dinnerAbsent,
+            }
+          : r
+      )
+    );
+    await adminMarkAction({
+      rawIds: String(studentId),
+      date,
+      meals: [meal],
+      absent: nextAbsent,
+    });
     showToast(t(lang, 'Saved'));
     startTransition(() => router.refresh());
   };
@@ -270,12 +333,34 @@ export function MembersClient({
                 className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
               />
             </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="grid gap-1 font-medium">
+                {t(lang, 'Room')}
+                <input
+                  value={newRoom}
+                  onChange={(e) => setNewRoom(e.target.value)}
+                  maxLength={40}
+                  className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
+                />
+              </label>
+              <label className="grid gap-1 font-medium">
+                {t(lang, 'Mobile (optional)')}
+                <input
+                  type="tel"
+                  value={newPhone}
+                  onChange={(e) => setNewPhone(e.target.value)}
+                  maxLength={20}
+                  className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
+                />
+              </label>
+            </div>
             <label className="grid gap-1 font-medium">
-              {t(lang, 'Room')}
+              {t(lang, 'Email (optional)')}
               <input
-                value={newRoom}
-                onChange={(e) => setNewRoom(e.target.value)}
-                maxLength={40}
+                type="email"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                maxLength={120}
                 className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
               />
             </label>
@@ -356,6 +441,9 @@ export function MembersClient({
             <div className="min-[900px]:max-h-[600px] min-[900px]:overflow-y-auto">
               {filtered.map((m) => {
                 const pending = Math.max(0, m.monthly_fee - m.fees_paid);
+                const overdue = Boolean(
+                  pending > 0 && m.fee_due_date && m.fee_due_date < today
+                );
                 return (
                   <div
                     key={m.id}
@@ -364,7 +452,7 @@ export function MembersClient({
                     <b className="w-[38px] font-[family-name:var(--font-baloo)] text-[20px]">
                       {m.id}
                     </b>
-                    <div className="flex-1 min-w-[140px]">
+                    <div className="flex-1 min-w-[160px]">
                       <div className="font-medium flex items-center gap-1.5 flex-wrap">
                         <span>{m.name}</span>
                         {m.is_admin && (
@@ -372,13 +460,27 @@ export function MembersClient({
                             {t(lang, 'Admin')}
                           </span>
                         )}
+                        {overdue && (
+                          <span className="inline-block rounded-[8px] px-2 py-0.5 text-[12px] font-bold bg-[var(--redbg)] text-[var(--red)]">
+                            {t(lang, 'Overdue')}
+                          </span>
+                        )}
                       </div>
-                      <div className="text-[14px] text-[var(--soft)]">
+                      <div className="text-[13px] text-[var(--soft)]">
                         {m.room ? `${t(lang, 'Room {r}', { r: m.room })} · ` : ''}
+                        {t(lang, 'Joined')}: {formatShortDate(m.join_date, lang)}
+                        {m.phone ? ` · ${m.phone}` : ''}
+                      </div>
+                      <div className="text-[13px] text-[var(--soft)]">
                         ₹{m.fees_paid} / ₹{m.monthly_fee}
                         {pending > 0 && (
                           <span className="text-[var(--red)] font-medium ml-1.5">
                             ({t(lang, 'Fees pending')}: ₹{pending})
+                          </span>
+                        )}
+                        {m.last_renewal_date && (
+                          <span className="ml-1.5">
+                            · {t(lang, 'Last renewal date')}: {formatShortDate(m.last_renewal_date, lang)}
                           </span>
                         )}
                       </div>
@@ -393,14 +495,20 @@ export function MembersClient({
                           {t(lang, 'Mark paid')}
                         </Button>
                       )}
+                      <Button onClick={() => openDetails(m)}>
+                        {t(lang, 'Details & history')}
+                      </Button>
                       <Button
                         onClick={() => {
                           setEditing(m);
                           setEditName(m.name);
                           setEditRoom(m.room);
+                          setEditPhone(m.phone);
+                          setEditEmail(m.email);
                           setEditMonthlyFee(String(m.monthly_fee));
                           setEditFeesPaid(String(m.fees_paid));
                           setEditDueDate(m.fee_due_date ?? '');
+                          setEditRenewalDate(m.last_renewal_date ?? '');
                           setEditIsAdmin(m.is_admin);
                         }}
                       >
@@ -425,6 +533,113 @@ export function MembersClient({
       </div>
 
       <Dialog
+        open={Boolean(detailMember)}
+        onClose={() => setDetailMember(null)}
+        title={
+          detailMember
+            ? `${detailMember.id} · ${detailMember.name}`
+            : undefined
+        }
+      >
+        {detailMember && (
+          <div className="grid gap-3 max-h-[75vh] overflow-y-auto">
+            <div className="border border-[var(--line)] rounded-[12px] p-3 grid gap-1 text-[14px]">
+              <div>
+                <strong>{t(lang, 'Room')}:</strong> {detailMember.room || '—'}
+              </div>
+              <div>
+                <strong>{t(lang, 'Joined')}:</strong>{' '}
+                {formatShortDate(detailMember.join_date, lang)}
+              </div>
+              <div>
+                <strong>{t(lang, 'Last renewal date')}:</strong>{' '}
+                {detailMember.last_renewal_date
+                  ? formatShortDate(detailMember.last_renewal_date, lang)
+                  : '—'}
+              </div>
+              <div>
+                <strong>{t(lang, 'Mobile (optional)')}:</strong>{' '}
+                {detailMember.phone || '—'}
+              </div>
+              <div>
+                <strong>{t(lang, 'Email (optional)')}:</strong>{' '}
+                {detailMember.email || '—'}
+              </div>
+              <div>
+                <strong>{t(lang, 'Fees paid')}:</strong> ₹{detailMember.fees_paid}{' '}
+                / ₹{detailMember.monthly_fee} (
+                <span className="text-[var(--red)] font-medium">
+                  {t(lang, 'Fees pending')}: ₹
+                  {Math.max(0, detailMember.monthly_fee - detailMember.fees_paid)}
+                </span>
+                )
+              </div>
+              {detailMember.fee_due_date && (
+                <div>
+                  <strong>{t(lang, 'Fee due date')}:</strong>{' '}
+                  {formatShortDate(detailMember.fee_due_date, lang)}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <h3 className="mb-2">{t(lang, 'Attendance history (tap to edit)')}</h3>
+              {historyLoading ? (
+                <p className="text-[var(--soft)]">...</p>
+              ) : (
+                <div className="grid gap-1.5">
+                  {historyRows.map((row) => (
+                    <div
+                      key={row.date}
+                      className="grid grid-cols-[minmax(0,1fr)_88px_88px] gap-1.5 items-center py-1 border-t border-[var(--line)]"
+                    >
+                      <span className="text-[14px] font-medium">
+                        {formatShortDate(row.date, lang)}
+                      </span>
+                      <Button
+                        variant={row.lunchAbsent ? 'warn' : 'default'}
+                        className="px-2 py-1 text-[13px]"
+                        onClick={() =>
+                          toggleHistoryMeal(
+                            detailMember.id,
+                            row.date,
+                            'lunch',
+                            row.lunchAbsent
+                          )
+                        }
+                      >
+                        {row.lunchAbsent ? t(lang, 'Absent') : t(lang, 'Lunch')}
+                      </Button>
+                      <Button
+                        variant={row.dinnerAbsent ? 'warn' : 'default'}
+                        className="px-2 py-1 text-[13px]"
+                        onClick={() =>
+                          toggleHistoryMeal(
+                            detailMember.id,
+                            row.date,
+                            'dinner',
+                            row.dinnerAbsent
+                          )
+                        }
+                      >
+                        {row.dinnerAbsent ? t(lang, 'Absent') : t(lang, 'Dinner')}
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end">
+              <Button onClick={() => setDetailMember(null)}>
+                {t(lang, 'Close')}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Dialog>
+
+      <Dialog
         open={Boolean(editing)}
         onClose={() => setEditing(null)}
         title={
@@ -442,12 +657,34 @@ export function MembersClient({
               className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
             />
           </label>
+          <div className="grid grid-cols-2 gap-2.5">
+            <label className="grid gap-1 font-medium">
+              {t(lang, 'Room')}
+              <input
+                value={editRoom}
+                onChange={(e) => setEditRoom(e.target.value)}
+                maxLength={40}
+                className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
+              />
+            </label>
+            <label className="grid gap-1 font-medium">
+              {t(lang, 'Mobile (optional)')}
+              <input
+                type="tel"
+                value={editPhone}
+                onChange={(e) => setEditPhone(e.target.value)}
+                maxLength={20}
+                className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
+              />
+            </label>
+          </div>
           <label className="grid gap-1 font-medium">
-            {t(lang, 'Room')}
+            {t(lang, 'Email (optional)')}
             <input
-              value={editRoom}
-              onChange={(e) => setEditRoom(e.target.value)}
-              maxLength={40}
+              type="email"
+              value={editEmail}
+              onChange={(e) => setEditEmail(e.target.value)}
+              maxLength={120}
               className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
             />
           </label>
@@ -473,15 +710,26 @@ export function MembersClient({
               />
             </label>
           </div>
-          <label className="grid gap-1 font-medium">
-            {t(lang, 'Fee due date')}
-            <input
-              type="date"
-              value={editDueDate}
-              onChange={(e) => setEditDueDate(e.target.value)}
-              className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
-            />
-          </label>
+          <div className="grid grid-cols-2 gap-2.5">
+            <label className="grid gap-1 font-medium">
+              {t(lang, 'Fee due date')}
+              <input
+                type="date"
+                value={editDueDate}
+                onChange={(e) => setEditDueDate(e.target.value)}
+                className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
+              />
+            </label>
+            <label className="grid gap-1 font-medium">
+              {t(lang, 'Last renewal date')}
+              <input
+                type="date"
+                value={editRenewalDate}
+                onChange={(e) => setEditRenewalDate(e.target.value)}
+                className="w-full min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
+              />
+            </label>
+          </div>
           <label className="flex items-center gap-2.5 font-medium cursor-pointer">
             <input
               type="checkbox"

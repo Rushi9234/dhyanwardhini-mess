@@ -16,6 +16,9 @@ export interface StudentRow {
   monthly_fee: number;
   fees_paid: number;
   fee_due_date: string | null;
+  phone: string;
+  email: string;
+  last_renewal_date: string | null;
   notices_read_at: string;
   created_at: string;
 }
