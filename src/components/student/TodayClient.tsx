@@ -198,16 +198,16 @@ export function TodayClient({
   const hero = (
     <>
       <Toran />
-      <div className="max-w-[1200px] mx-auto px-4 pt-2.5 pb-[96px] flex justify-between items-center gap-3.5 relative">
+      <div className="max-w-[1200px] mx-auto px-4 pt-1.5 sm:pt-2.5 pb-[72px] sm:pb-[96px] flex justify-between items-center gap-3 relative">
         <div>
           <h1 className="wide-h1">{t(lang, 'Hi {n}', { n: firstName })}</h1>
-          <p className="text-[16px] mt-1">{formatLongDate(initialData.today, lang)}</p>
-          <span className="num text-[32px] font-bold tabular-nums block mt-0.5">
+          <p className="text-[14px] sm:text-[16px] mt-0.5 sm:mt-1">{formatLongDate(initialData.today, lang)}</p>
+          <span className="num text-[26px] sm:text-[32px] font-bold tabular-nums block mt-0.5 leading-tight">
             {formatIstClock(serverNow)}
           </span>
         </div>
         <div className="shrink-0">
-          <Pot className="w-[120px] min-[900px]:hidden block" />
+          <Pot className="w-[100px] min-[900px]:hidden block" />
           <Kitchen className="hidden min-[900px]:block w-[320px]" />
         </div>
       </div>
@@ -221,7 +221,7 @@ export function TodayClient({
       notices={initialData.notices}
       headerExtra={hero}
     >
-      <div className="-mt-[78px] grid grid-cols-1 min-[640px]:grid-cols-2 gap-[18px]">
+      <div className="-mt-[60px] sm:-mt-[78px] grid grid-cols-1 min-[640px]:grid-cols-2 gap-3 sm:gap-[18px]">
         {(['lunch', 'dinner'] as Meal[]).map((meal) => {
           const isLunch = meal === 'lunch';
           const mealTitle = t(lang, isLunch ? 'Lunch' : 'Dinner');
@@ -236,10 +236,10 @@ export function TodayClient({
             initialData.menus[initialData.today]?.[meal] || '';
 
           return (
-            <Card key={meal} className="meal-card">
-              <div className="flex items-center justify-between gap-2.5 flex-wrap">
+            <Card key={meal} className="meal-card !p-3.5 sm:!p-5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h2>{mealTitle}</h2>
-                <span className="tag">
+                <span className="tag text-[12px] sm:text-[13px]">
                   {closed
                     ? t(lang, 'Mess closed')
                     : !open
@@ -248,18 +248,18 @@ export function TodayClient({
                 </span>
               </div>
 
-              <div className="grid grid-cols-[92px_minmax(0,1fr)] sm:grid-cols-1 gap-3 items-center">
+              <div className="grid grid-cols-[78px_minmax(0,1fr)] sm:grid-cols-1 gap-2.5 sm:gap-3 items-center">
                 <Thali
                   meal={meal}
                   empty={absent || closed}
                   ariaLabel={t(lang, absent || closed ? 'Empty plate' : 'Full thali')}
-                  className="w-[92px] sm:w-full sm:max-w-[210px] mx-auto block"
+                  className="w-[78px] sm:w-full sm:max-w-[210px] mx-auto block"
                 />
 
-                <div className="grid gap-2">
+                <div className="grid gap-1.5 sm:gap-2">
                   <div>
                     <p
-                      className={`font-[family-name:var(--font-baloo)] font-bold text-[19px] sm:text-[21px] leading-[1.2] ${
+                      className={`font-[family-name:var(--font-baloo)] font-bold text-[17px] sm:text-[21px] leading-[1.15] ${
                         absent && !closed ? 'text-[var(--red)]' : ''
                       }`}
                     >
@@ -270,10 +270,10 @@ export function TodayClient({
                         : t(lang, 'You are counted present')}
                     </p>
                     {!closed && menuText && (
-                      <p className="text-[var(--soft)] text-[14px] sm:text-[16px] mt-0.5">{menuText}</p>
+                      <p className="text-[var(--soft)] text-[13px] sm:text-[16px] mt-0.5 leading-snug">{menuText}</p>
                     )}
                     {abs?.markedBy === 'admin' && !closed && (
-                      <p className="text-[var(--soft)] text-[13px] mt-0.5">
+                      <p className="text-[var(--soft)] text-[12px] sm:text-[13px] mt-0.5">
                         {t(lang, 'Marked by admin')}
                       </p>
                     )}
@@ -282,14 +282,14 @@ export function TodayClient({
                   {!closed && (
                     <>
                       {!open ? (
-                        <Button disabled className="w-full min-h-[46px] sm:min-h-[52px] text-[16px] sm:text-[18px]">
+                        <Button disabled className="w-full min-h-[44px] sm:min-h-[52px] text-[15px] sm:text-[18px]">
                           {t(lang, absent ? 'Absence locked' : 'Attendance locked')}
                         </Button>
                       ) : absent ? (
                         <Button
                           onClick={() => handleToggle(initialData.today, meal)}
                           disabled={pendingKeys.has(`${initialData.today}|${meal}`)}
-                          className="w-full min-h-[46px] sm:min-h-[52px] text-[16px] sm:text-[18px]"
+                          className="w-full min-h-[44px] sm:min-h-[52px] text-[15px] sm:text-[18px]"
                         >
                           {t(lang, 'Withdraw absent')}
                         </Button>
@@ -298,14 +298,14 @@ export function TodayClient({
                           variant="primary"
                           onClick={() => handleToggle(initialData.today, meal)}
                           disabled={pendingKeys.has(`${initialData.today}|${meal}`)}
-                          className="w-full min-h-[46px] sm:min-h-[52px] text-[16px] sm:text-[18px]"
+                          className="w-full min-h-[44px] sm:min-h-[52px] text-[15px] sm:text-[18px]"
                         >
                           {t(lang, 'Mark absent')}
                         </Button>
                       )}
 
                       {open && (
-                        <p className="text-[var(--soft)] text-[13px] sm:text-[14px]">
+                        <p className="text-[var(--soft)] text-[12px] sm:text-[14px] leading-snug">
                           {t(lang, 'Change it any time before {t}.', {
                             t: formatTime12(deadlineStr),
                           })}
