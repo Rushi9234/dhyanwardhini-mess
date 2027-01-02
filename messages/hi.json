@@ -296,5 +296,8 @@
   "pending": "बाकी",
   "{n} days overdue": "{n} दिन ओवरड्यू",
   "Due today": "आज देय",
-  "in {n} days": "{n} दिन में"
+  "in {n} days": "{n} दिन में",
+  "View menu": "मेनू देखें",
+  "WhatsApp": "WhatsApp",
+  "Present": "उपस्थित"
 }

@@ -515,6 +515,35 @@ export function MembersClient({
                     </div>
                     {filter === 'pending' ? (
                       <div className="flex items-center gap-1.5 flex-wrap">
+                        {(() => {
+                          const dueStr = m.fee_due_date
+                            ? formatShortDate(m.fee_due_date, lang)
+                            : '';
+                          const msg =
+                            lang === 'mr'
+                              ? `नमस्कार ${m.name}, तुमची मेस फी ₹${pending} बाकी आहे${dueStr ? ` (देय तारीख: ${dueStr})` : ''}. कृपया लवकरात लवकर जमा करा. धन्यवाद!`
+                              : lang === 'hi'
+                              ? `नमस्ते ${m.name}, आपकी मेस फीस ₹${pending} बाकी है${dueStr ? ` (देय तिथि: ${dueStr})` : ''}। कृपया जल्द जमा करें। धन्यवाद!`
+                              : `Hi ${m.name}, your mess fee of ₹${pending} is pending${dueStr ? ` (due ${dueStr})` : ''}. Please pay soon. Thank you!`;
+                          const digits = (m.phone || '').replace(/\D/g, '');
+                          const phoneParam =
+                            digits.length === 10
+                              ? `91${digits}`
+                              : digits.length > 10
+                              ? digits
+                              : '';
+                          const waHref = `https://wa.me/${phoneParam}?text=${encodeURIComponent(msg)}`;
+                          return (
+                            <a
+                              href={waHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-[10px] font-bold text-[15px] bg-[#25D366] text-white no-underline hover:opacity-90"
+                            >
+                              {t(lang, 'WhatsApp')}
+                            </a>
+                          );
+                        })()}
                         <Button
                           variant="primary"
                           disabled={isPending}

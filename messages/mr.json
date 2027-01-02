@@ -33,7 +33,7 @@
   "Tap a meal to mark it absent. Tap again to undo.": "अनुपस्थितीसाठी जेवणावर टॅप करा. रद्द करण्यासाठी पुन्हा टॅप करा.",
   "Tomorrow": "उद्या",
   "Closed": "बंद",
-  "Absent": "अनुपस्थित",
+  "Absent": "गैरहजर",
   "{x} {d}, absent": "{x} {d}, अनुपस्थित",
   "{x} {d}, present": "{x} {d}, उपस्थित",
   "Going away?": "बाहेर जाताय?",
@@ -296,5 +296,8 @@
   "pending": "बाकी",
   "{n} days overdue": "{n} दिवस थकीत",
   "Due today": "आज देय",
-  "in {n} days": "{n} दिवसांत"
+  "in {n} days": "{n} दिवसांत",
+  "View menu": "मेनू पहा",
+  "WhatsApp": "WhatsApp",
+  "Present": "हजर"
 }

@@ -202,9 +202,20 @@ export function TodayClient({
         <div>
           <h1 className="wide-h1">{t(lang, 'Hi {n}', { n: firstName })}</h1>
           <p className="text-[14px] sm:text-[16px] mt-0.5 sm:mt-1">{formatLongDate(initialData.today, lang)}</p>
-          <span className="num text-[26px] sm:text-[32px] font-bold tabular-nums block mt-0.5 leading-tight">
-            {formatIstClock(serverNow)}
-          </span>
+          <div className="flex items-center gap-2.5 flex-wrap mt-0.5">
+            <span className="num text-[26px] sm:text-[32px] font-bold tabular-nums leading-tight">
+              {formatIstClock(serverNow)}
+            </span>
+            {todayMenu && (todayMenu.lunch || todayMenu.dinner) && (
+              <button
+                type="button"
+                onClick={() => setMenuOpen(true)}
+                className="min-h-[32px] px-2.5 py-1 rounded-full bg-white/75 hover:bg-white text-[var(--ink)] text-[12px] sm:text-[13px] font-bold border border-black/10 cursor-pointer transition"
+              >
+                {t(lang, 'View menu')}
+              </button>
+            )}
+          </div>
         </div>
         <div className="shrink-0">
           <Pot className="w-[100px] min-[900px]:hidden block" />
@@ -238,7 +249,25 @@ export function TodayClient({
           return (
             <Card key={meal} className="meal-card !p-3.5 sm:!p-5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h2>{mealTitle}</h2>
+                <div className="flex items-center gap-2">
+                  <h2>{mealTitle}</h2>
+                  {!closed && (
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] sm:text-[12px] font-bold ${
+                        absent
+                          ? 'bg-[var(--redbg)] text-[var(--red)]'
+                          : 'bg-[#e8f5e9] text-[#2f7d32]'
+                      }`}
+                    >
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          absent ? 'bg-[var(--red)]' : 'bg-[#2f7d32]'
+                        }`}
+                      />
+                      {t(lang, absent ? 'Absent' : 'Present')}
+                    </span>
+                  )}
+                </div>
                 <span className="tag text-[12px] sm:text-[13px]">
                   {closed
                     ? t(lang, 'Mess closed')
