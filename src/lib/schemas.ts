@@ -92,3 +92,12 @@ export const deadlinesSchema = z
 export const adminPasswordSchema = z.object({
   newPassword: z.string().min(6).max(100),
 });
+
+export const guestMealSchema = z.object({
+  studentId: z.coerce.number().int().min(0),
+  guestName: z.string().trim().min(1).max(60),
+  date: ymdSchema,
+  meal: mealSchema,
+  count: z.coerce.number().int().min(1).max(20).default(1),
+  rate: z.coerce.number().int().min(0).max(5000).default(80),
+});

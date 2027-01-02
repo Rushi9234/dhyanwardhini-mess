@@ -1,0 +1,17 @@
+{
+  "name": "Dhyanwardhini Mess",
+  "short_name": "Mess",
+  "description": "Hostel mess attendance, menus, guest meals, and fee receipts.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1B0F14",
+  "theme_color": "#E8A900",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

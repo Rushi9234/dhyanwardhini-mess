@@ -8,6 +8,7 @@ import type {
   AbsenceRow,
   ClosureRow,
   DailyCountRow,
+  GuestMealRow,
   Meal,
   MenuRow,
   NoticeRow,
@@ -32,8 +33,10 @@ export interface DemoDatabase {
   nextStudentId: number;
   nextNoticeId: number;
   nextAuditId: number;
+  nextGuestMealId?: number;
   students: StudentRow[];
   absences: AbsenceRow[];
+  guestMeals?: GuestMealRow[];
   menus: MenuRow[];
   closures: ClosureRow[];
   settings: SettingsRow;
@@ -197,8 +200,31 @@ function createInitialDb(): DemoDatabase {
     nextStudentId: SAMPLE_NAMES.length + 1,
     nextNoticeId: 2,
     nextAuditId: 1,
+    nextGuestMealId: 3,
     students,
     absences,
+    guestMeals: [
+      {
+        id: 1,
+        student_id: 0,
+        guest_name: 'Rohan (Friend)',
+        meal_date: today,
+        meal: 'lunch',
+        count: 1,
+        rate: 80,
+        created_at: nowIso,
+      },
+      {
+        id: 2,
+        student_id: 13,
+        guest_name: 'Parent Visit',
+        meal_date: addDays(today, -1),
+        meal: 'dinner',
+        count: 2,
+        rate: 80,
+        created_at: nowIso,
+      },
+    ],
     menus,
     closures: [],
     settings: {

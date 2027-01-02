@@ -7,12 +7,18 @@ import {
   adminPasswordSchema,
   closureToggleSchema,
   deadlinesSchema,
+  guestMealSchema,
   memberCreateSchema,
   memberUpdateSchema,
   menuSaveSchema,
   ymdSchema,
 } from '@/lib/schemas';
 import { leaveAdmin } from '@/server/auth';
+import {
+  addGuestMeal,
+  generateGuestMealsCsv,
+  removeGuestMeal,
+} from '@/server/guest-meals';
 import {
   createMember,
   deleteMember,
@@ -306,4 +312,63 @@ export async function askAdminAiAction(question: string, lang: Lang) {
   await requireAdminApi();
   const answer = await askAdminAi(question, lang);
   return { ok: true as const, answer };
+}
+
+export async function addGuestMealAction(input: {
+  studentId: number;
+  guestName: string;
+  date: string;
+  meal: Meal;
+  count: number;
+  rate: number;
+}) {
+  await requireAdminApi();
+  const parsed = guestMealSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false as const, error: 'Invalid input' };
+  }
+  const row = await addGuestMeal(parsed.data);
+  revalidatePath('/admin');
+  revalidatePath('/receipt');
+  return { ok: true as const, row };
+}
+
+export async function removeGuestMealAction(id: number) {
+  await requireAdminApi();
+  const parsed = z.coerce.number().int().positive().safeParse(id);
+  if (!parsed.success) {
+    return { ok: false as const, error: 'Invalid input' };
+  }
+  await removeGuestMeal(parsed.data);
+  revalidatePath('/admin');
+  revalidatePath('/receipt');
+  return { ok: true as const };
+}
+
+export async function downloadGuestMealsCsvAction() {
+  await requireAdminApi();
+  const csv = await generateGuestMealsCsv();
+  return { ok: true as const, csv };
+}
+
+export async function pushBackupToDriveAction(): Promise<
+  { ok: true } | { ok: false; reason: 'NOT_CONFIGURED' | 'FAILED' }
+> {
+  await requireAdminApi();
+  const webhookUrl = process.env.ADMIN_DRIVE_WEBHOOK_URL?.trim();
+  if (!webhookUrl) {
+    return { ok: false, reason: 'NOT_CONFIGURED' };
+  }
+  try {
+    const json = await generateLocalBackupJson();
+    const res = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: json,
+    });
+    if (!res.ok) return { ok: false, reason: 'FAILED' };
+    return { ok: true };
+  } catch {
+    return { ok: false, reason: 'FAILED' };
+  }
 }

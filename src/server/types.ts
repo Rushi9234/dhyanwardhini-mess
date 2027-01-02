@@ -65,3 +65,14 @@ export interface DailyCountRow {
   present: number;
   closed: boolean;
 }
+
+export interface GuestMealRow {
+  id: number;
+  student_id: number;
+  guest_name: string;
+  meal_date: string;
+  meal: Meal;
+  count: number;
+  rate: number;
+  created_at: string;
+}

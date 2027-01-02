@@ -12,6 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { AdminShell } from './AdminShell';
+import { GuestMealsCard, type GuestMealViewRow } from './GuestMealsCard';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
@@ -29,6 +30,7 @@ import {
   downloadLocalBackupAction,
   downloadMembersFeesCsvAction,
   downloadMonthlyCsvAction,
+  pushBackupToDriveAction,
 } from '@/app/admin/actions';
 
 const WEEKDAY_KEYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
@@ -46,13 +48,16 @@ function triggerDownload(content: string, filename: string, mime: string) {
 export function DashboardClient({
   lang,
   data,
+  guestMeals = [],
 }: {
   lang: Lang;
   data: DashboardData;
+  guestMeals?: GuestMealViewRow[];
 }) {
   const router = useRouter();
   const { showToast } = useToast();
   const [exportMonth, setExportMonth] = useState(data.today.slice(0, 7));
+  const [backingUpDrive, setBackingUpDrive] = useState(false);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -89,6 +94,22 @@ export function DashboardClient({
     const res = await downloadLocalBackupAction();
     if (!res.ok) return;
     triggerDownload(res.json, `mess-backup-${data.today}.json`, 'application/json;charset=utf-8;');
+  };
+
+  const handleDriveBackup = async () => {
+    setBackingUpDrive(true);
+    try {
+      const res = await pushBackupToDriveAction();
+      if (res.ok) {
+        showToast(t(lang, 'Backup sent to Google Drive.'));
+      } else if (res.reason === 'NOT_CONFIGURED') {
+        showToast(t(lang, 'Set ADMIN_DRIVE_WEBHOOK_URL in env to enable Drive auto-backup.'));
+      } else {
+        showToast(t(lang, 'Google Drive backup failed. Download local JSON instead.'));
+      }
+    } finally {
+      setBackingUpDrive(false);
+    }
   };
 
   const handleCopyReport = async () => {
@@ -483,8 +504,20 @@ export function DashboardClient({
           <Button className="w-full sm:w-auto" onClick={handleDownloadBackup}>
             {t(lang, 'Download local backup (JSON)')}
           </Button>
+          <Button
+            className="w-full sm:w-auto"
+            onClick={handleDriveBackup}
+            disabled={backingUpDrive}
+          >
+            {t(lang, 'Backup to Google Drive')}
+          </Button>
         </div>
+        <p className="text-[13px] text-[var(--soft)]">
+          {t(lang, 'Admin-only backup. Configure ADMIN_DRIVE_WEBHOOK_URL for direct Drive sync.')}
+        </p>
       </Card>
+
+      <GuestMealsCard lang={lang} today={data.today} initialRows={guestMeals} />
     </AdminShell>
   );
 }
