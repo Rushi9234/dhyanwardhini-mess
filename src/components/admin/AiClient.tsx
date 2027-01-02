@@ -34,9 +34,11 @@ interface SpeechRecognitionLike {
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 
 const QUICK_PROMPTS = [
-  'Was Rushikesh present today for lunch or dinner?',
+  'Who is absent today?',
   'Kitne paishe aur kiski fee pending hai?',
-  'Today attendance summary & tomorrow expected count',
+  "Today's menu",
+  'Guest meals summary',
+  'How many students and admins?',
 ];
 
 function langToSpeechLocale(lang: Lang): string {
@@ -50,8 +52,31 @@ export function AiClient({ lang }: { lang: Lang }) {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const [speakEnabled, setSpeakEnabled] = useState(true);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const reqIdRef = useRef(0);
+
+  const stopAll = () => {
+    reqIdRef.current += 1;
+    setBusy(false);
+    if (recognitionRef.current && listening) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore stop errors
+      }
+      setListening(false);
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore cancel errors
+      }
+    }
+    setSpeaking(false);
+  };
 
   const speakText = (text: string) => {
     if (!speakEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
@@ -62,9 +87,12 @@ export function AiClient({ lang }: { lang: Lang }) {
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = langToSpeechLocale(lang);
       utter.rate = 1.0;
+      utter.onstart = () => setSpeaking(true);
+      utter.onend = () => setSpeaking(false);
+      utter.onerror = () => setSpeaking(false);
       window.speechSynthesis.speak(utter);
     } catch {
-      // Ignore speech synthesis errors on unsupported devices
+      setSpeaking(false);
     }
   };
 
@@ -72,16 +100,20 @@ export function AiClient({ lang }: { lang: Lang }) {
     const q = (preset ?? input).trim();
     if (!q || busy) return;
     if (!preset) setInput('');
+    const myReqId = ++reqIdRef.current;
     setMessages((prev) => [...prev, { who: 'user', text: q }]);
     setBusy(true);
     try {
       const res = await askAdminAiAction(q, lang);
+      if (myReqId !== reqIdRef.current) return;
       if (res.ok) {
         setMessages((prev) => [...prev, { who: 'ai', text: res.answer }]);
         speakText(res.answer);
       }
     } finally {
-      setBusy(false);
+      if (myReqId === reqIdRef.current) {
+        setBusy(false);
+      }
     }
   };
 
@@ -104,6 +136,11 @@ export function AiClient({ lang }: { lang: Lang }) {
         { who: 'ai', text: t(lang, 'Voice input is not supported in this browser.') },
       ]);
       return;
+    }
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
     }
 
     const recognition = new Ctor();
@@ -131,12 +168,22 @@ export function AiClient({ lang }: { lang: Lang }) {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h1 className="wide-h1">{t(lang, 'AI Assistant')}</h1>
         <div className="flex items-center gap-2 flex-wrap">
+          {(speaking || busy || listening) && (
+            <button
+              type="button"
+              onClick={stopAll}
+              className="min-h-[36px] px-3 py-1 rounded-[8px] bg-[var(--red)] text-white text-[13px] font-bold cursor-pointer"
+            >
+              ■ {t(lang, 'Stop')}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
               setSpeakEnabled((v) => {
                 if (v && typeof window !== 'undefined' && 'speechSynthesis' in window) {
                   window.speechSynthesis.cancel();
+                  setSpeaking(false);
                 }
                 return !v;
               });
@@ -222,9 +269,15 @@ export function AiClient({ lang }: { lang: Lang }) {
             disabled={busy}
             className="flex-1 min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
           />
-          <Button type="submit" variant="primary" disabled={busy}>
-            {t(lang, 'Ask')}
-          </Button>
+          {speaking || busy ? (
+            <Button type="button" variant="warn" onClick={stopAll}>
+              ■ {t(lang, 'Stop')}
+            </Button>
+          ) : (
+            <Button type="submit" variant="primary" disabled={busy}>
+              {t(lang, 'Ask')}
+            </Button>
+          )}
         </form>
       </Card>
     </AdminShell>
