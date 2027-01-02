@@ -299,9 +299,6 @@ export function demoSetMyAbsence(
   absent: boolean,
   at: Date = new Date()
 ): number {
-  if (!absent) {
-    throw new Error('ABSENCE_LOCKED');
-  }
   const db = getDemoDb();
   const span = diffDays(from, to);
   if (span < 0 || span > 60) {

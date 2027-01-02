@@ -45,14 +45,24 @@ function triggerDownload(content: string, filename: string, mime: string) {
   URL.revokeObjectURL(url);
 }
 
+export interface OverdueStudentAlert {
+  id: number;
+  name: string;
+  pending: number;
+  dueDate: string;
+  daysOverdue: number;
+}
+
 export function DashboardClient({
   lang,
   data,
   guestMeals = [],
+  overdueStudents = [],
 }: {
   lang: Lang;
   data: DashboardData;
   guestMeals?: GuestMealViewRow[];
+  overdueStudents?: OverdueStudentAlert[];
 }) {
   const router = useRouter();
   const { showToast } = useToast();
@@ -191,6 +201,33 @@ export function DashboardClient({
           </Button>
         </div>
       </div>
+
+      {overdueStudents.length > 0 && (
+        <Card className="border-2 border-[var(--red)] bg-[var(--redbg)] grid gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <h2 className="text-[var(--red)] text-[18px] font-bold">
+              {t(lang, 'Mess month over / fee due ({n})', { n: overdueStudents.length })}
+            </h2>
+            <Link
+              href="/admin/members?filter=pending"
+              className="text-[14px] font-bold text-[var(--red)] underline"
+            >
+              {t(lang, 'View pending list')} →
+            </Link>
+          </div>
+          <p className="text-[14px] text-[var(--ink)]">
+            {overdueStudents
+              .slice(0, 5)
+              .map((s) =>
+                s.daysOverdue > 0
+                  ? `${s.name} (#${s.id}, ₹${s.pending}, ${s.daysOverdue}d overdue)`
+                  : `${s.name} (#${s.id}, ₹${s.pending}, due today)`
+              )
+              .join(' · ')}
+            {overdueStudents.length > 5 ? ` · +${overdueStudents.length - 5} more` : ''}
+          </p>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 min-[640px]:grid-cols-2 gap-[18px]">
         {mealCards.map((mc) => {

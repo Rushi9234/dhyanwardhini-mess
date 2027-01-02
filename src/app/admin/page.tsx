@@ -1,8 +1,9 @@
 import { cookies } from 'next/headers';
-import { isYmd } from '@/lib/dates';
+import { diffDays, istToday, isYmd } from '@/lib/dates';
 import { normalizeLang } from '@/lib/i18n';
 import { getDashboardData } from '@/server/reports';
 import { listGuestMeals } from '@/server/guest-meals';
+import { listActiveMembers } from '@/server/members';
 import { requireAdmin } from '@/server/session';
 import { DashboardClient } from '@/components/admin/DashboardClient';
 
@@ -21,10 +22,32 @@ export default async function AdminDashboardPage({
   const daysRange: 7 | 14 | 30 =
     rawDays === 7 || rawDays === 30 ? rawDays : 14;
 
-  const [data, guestMeals] = await Promise.all([
+  const [data, guestMeals, members] = await Promise.all([
     getDashboardData(selectedDate, daysRange),
     listGuestMeals(30),
+    listActiveMembers(),
   ]);
 
-  return <DashboardClient lang={lang} data={data} guestMeals={guestMeals} />;
+  const today = istToday();
+  const overdueStudents = members
+    .filter((m) => {
+      const pending = Math.max(0, m.monthly_fee - m.fees_paid);
+      return pending > 0 && m.fee_due_date && diffDays(today, m.fee_due_date) <= 0;
+    })
+    .map((m) => ({
+      id: m.id,
+      name: m.name,
+      pending: Math.max(0, m.monthly_fee - m.fees_paid),
+      dueDate: m.fee_due_date!,
+      daysOverdue: Math.max(0, diffDays(m.fee_due_date!, today)),
+    }));
+
+  return (
+    <DashboardClient
+      lang={lang}
+      data={data}
+      guestMeals={guestMeals}
+      overdueStudents={overdueStudents}
+    />
+  );
 }

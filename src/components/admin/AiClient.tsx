@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AdminShell } from './AdminShell';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -12,16 +12,61 @@ interface ChatMsg {
   text: string;
 }
 
+interface SpeechRecognitionResultLike {
+  0: { transcript: string };
+}
+
+interface SpeechRecognitionEventLike {
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  start: () => void;
+  stop: () => void;
+  onresult: ((e: SpeechRecognitionEventLike) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
 const QUICK_PROMPTS = [
   'Was Rushikesh present today for lunch or dinner?',
   'Kitne paishe aur kiski fee pending hai?',
   'Today attendance summary & tomorrow expected count',
 ];
 
+function langToSpeechLocale(lang: Lang): string {
+  if (lang === 'hi') return 'hi-IN';
+  if (lang === 'mr') return 'mr-IN';
+  return 'en-IN';
+}
+
 export function AiClient({ lang }: { lang: Lang }) {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [speakEnabled, setSpeakEnabled] = useState(true);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  const speakText = (text: string) => {
+    if (!speakEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = langToSpeechLocale(lang);
+      utter.rate = 1.0;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ignore speech synthesis errors on unsupported devices
+    }
+  };
 
   const send = async (preset?: string) => {
     const q = (preset ?? input).trim();
@@ -33,19 +78,77 @@ export function AiClient({ lang }: { lang: Lang }) {
       const res = await askAdminAiAction(q, lang);
       if (res.ok) {
         setMessages((prev) => [...prev, { who: 'ai', text: res.answer }]);
+        speakText(res.answer);
       }
     } finally {
       setBusy(false);
     }
   };
 
+  const toggleMic = () => {
+    if (typeof window === 'undefined') return;
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+      return;
+    }
+
+    const w = window as unknown as {
+      SpeechRecognition?: SpeechRecognitionCtor;
+      webkitSpeechRecognition?: SpeechRecognitionCtor;
+    };
+    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Ctor) {
+      setMessages((prev) => [
+        ...prev,
+        { who: 'ai', text: t(lang, 'Voice input is not supported in this browser.') },
+      ]);
+      return;
+    }
+
+    const recognition = new Ctor();
+    recognition.lang = langToSpeechLocale(lang);
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognitionRef.current = recognition;
+
+    recognition.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript?.trim();
+      if (transcript) {
+        setInput(transcript);
+        void send(transcript);
+      }
+    };
+    recognition.onerror = () => setListening(false);
+    recognition.onend = () => setListening(false);
+
+    setListening(true);
+    recognition.start();
+  };
+
   return (
     <AdminShell lang={lang}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h1 className="wide-h1">{t(lang, 'AI Assistant')}</h1>
-        <span className="inline-block rounded-[8px] px-3 py-1 text-[13px] font-bold bg-[#e8f5e9] text-[#2f7d32]">
-          {t(lang, 'Read-only · Admin only')}
-        </span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => {
+              setSpeakEnabled((v) => {
+                if (v && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                  window.speechSynthesis.cancel();
+                }
+                return !v;
+              });
+            }}
+            className="min-h-[36px] px-3 py-1 rounded-[8px] border border-[var(--line)] bg-[var(--card)] text-[13px] font-bold cursor-pointer"
+          >
+            {speakEnabled ? t(lang, 'Voice reply: ON') : t(lang, 'Voice reply: OFF')}
+          </button>
+          <span className="inline-block rounded-[8px] px-3 py-1 text-[13px] font-bold bg-[#e8f5e9] text-[#2f7d32]">
+            {t(lang, 'Read-only · Admin only')}
+          </span>
+        </div>
       </div>
 
       <Card className="grid gap-3.5">
@@ -90,10 +193,32 @@ export function AiClient({ lang }: { lang: Lang }) {
           }}
           className="flex gap-2"
         >
+          <button
+            type="button"
+            onClick={toggleMic}
+            disabled={busy}
+            aria-label={t(lang, listening ? 'Stop listening' : 'Speak question')}
+            title={t(lang, listening ? 'Stop listening' : 'Speak question')}
+            className={`min-h-[44px] min-w-[44px] rounded-[10px] border font-bold cursor-pointer flex items-center justify-center shrink-0 ${
+              listening
+                ? 'bg-[var(--red)] text-white border-[var(--red)] animate-pulse'
+                : 'bg-[var(--steel)] text-[var(--ink)] border-[var(--line)]'
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+            </svg>
+          </button>
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={t(lang, 'Ask in English, Hindi, or Marathi...')}
+            placeholder={
+              listening
+                ? t(lang, 'Listening...')
+                : t(lang, 'Ask in English, Hindi, or Marathi...')
+            }
             disabled={busy}
             className="flex-1 min-h-[44px] border border-[var(--soft)] rounded-[10px] bg-[var(--card)] px-3 py-2 text-[16px]"
           />

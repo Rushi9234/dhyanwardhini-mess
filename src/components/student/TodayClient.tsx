@@ -32,11 +32,39 @@ export function TodayClient({
   lang: Lang;
   firstName: string;
   initialData: TodayPageData;
-  feeReminder?: { pending: number; dueDate: string; overdue: boolean } | null;
+  feeReminder?: { pending: number; dueDate: string; overdue: boolean; daysLeft?: number } | null;
 }) {
   const router = useRouter();
   const { showToast } = useToast();
   const [feeDismissed, setFeeDismissed] = useState(false);
+
+  const todayMenu = initialData.menus[initialData.today];
+  const todayMenuKey = todayMenu
+    ? `mess_menu_seen_${initialData.today}_${todayMenu.lunch}_${todayMenu.dinner}`
+    : '';
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!todayMenu || (!todayMenu.lunch && !todayMenu.dinner)) return;
+    let shouldOpen = true;
+    try {
+      shouldOpen = sessionStorage.getItem(todayMenuKey) !== '1';
+    } catch {
+      shouldOpen = true;
+    }
+    if (shouldOpen) {
+      queueMicrotask(() => setMenuOpen(true));
+    }
+  }, [todayMenu, todayMenuKey]);
+
+  const dismissMenuPopup = () => {
+    setMenuOpen(false);
+    try {
+      if (todayMenuKey) sessionStorage.setItem(todayMenuKey, '1');
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   const [serverNowMs, setServerNowMs] = useState<number>(() =>
     Date.parse(initialData.serverNowIso)
@@ -122,25 +150,21 @@ export function TodayClient({
     if (pendingKeys.has(key)) return;
 
     const current = getAbsence(date, meal);
-    if (current) {
-      showToast(t(lang, 'Once marked absent, only admin can change it.'));
-      return;
-    }
-
+    const nextAbsent = !current;
     const snapshot = absences;
-    const nextList = [...absences, { date, meal, markedBy: 'student' as const }];
+    const nextList = nextAbsent
+      ? [...absences, { date, meal, markedBy: 'student' as const }]
+      : absences.filter((a) => !(a.date === date && a.meal === meal));
 
     setPendingKeys((prev) => new Set(prev).add(key));
     setOverride({ base: initialData.absences, list: nextList });
 
     try {
-      const res = await toggleMealAction({ date, meal, absent: true });
+      const res = await toggleMealAction({ date, meal, absent: nextAbsent });
       if (!res.ok) {
         setOverride({ base: initialData.absences, list: snapshot });
         const msg =
-          res.code === 'ABSENCE_LOCKED'
-            ? t(lang, 'Once marked absent, only admin can change it.')
-            : res.code === 'DEADLINE_PASSED'
+          res.code === 'DEADLINE_PASSED'
             ? t(lang, 'The deadline for this meal has passed.')
             : t(lang, 'Pick today or a later day.');
         showToast(msg);
@@ -150,7 +174,13 @@ export function TodayClient({
 
       const mealName = t(lang, meal === 'lunch' ? 'Lunch' : 'Dinner');
       const dateStr = formatShortDate(date, lang);
-      showToast(t(lang, '{x}, {d}: marked absent', { x: mealName, d: dateStr }));
+      showToast(
+        t(
+          lang,
+          nextAbsent ? '{x}, {d}: marked absent' : '{x}, {d}: marked present',
+          { x: mealName, d: dateStr }
+        )
+      );
     } finally {
       setPendingKeys((prev) => {
         const next = new Set(prev);
@@ -256,8 +286,12 @@ export function TodayClient({
                           {t(lang, absent ? 'Absence locked' : 'Attendance locked')}
                         </Button>
                       ) : absent ? (
-                        <Button disabled className="w-full min-h-[46px] sm:min-h-[52px] text-[16px] sm:text-[18px]">
-                          {t(lang, 'Absence locked')}
+                        <Button
+                          onClick={() => handleToggle(initialData.today, meal)}
+                          disabled={pendingKeys.has(`${initialData.today}|${meal}`)}
+                          className="w-full min-h-[46px] sm:min-h-[52px] text-[16px] sm:text-[18px]"
+                        >
+                          {t(lang, 'Withdraw absent')}
                         </Button>
                       ) : (
                         <Button
@@ -272,11 +306,9 @@ export function TodayClient({
 
                       {open && (
                         <p className="text-[var(--soft)] text-[13px] sm:text-[14px]">
-                          {absent
-                            ? t(lang, 'Once marked absent, only admin can change it.')
-                            : t(lang, 'Change it any time before {t}.', {
-                                t: formatTime12(deadlineStr),
-                              })}
+                          {t(lang, 'Change it any time before {t}.', {
+                            t: formatTime12(deadlineStr),
+                          })}
                         </p>
                       )}
                     </>
@@ -290,29 +322,128 @@ export function TodayClient({
 
       {feeReminder && !feeDismissed && (
         <div
-          role="alert"
-          className="fixed bottom-[78px] min-[900px]:bottom-6 right-4 left-4 sm:left-auto sm:max-w-[420px] z-40 rounded-[14px] border-2 border-[var(--red)] bg-[var(--card)] shadow-2xl p-3.5 flex items-center justify-between gap-3"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setFeeDismissed(true)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4"
         >
-          <p className="font-bold text-[15px] text-[var(--red)]">
-            {t(
-              lang,
-              feeReminder.overdue
-                ? 'Fee overdue: ₹{p} pending (was due {d}).'
-                : 'Fee reminder: ₹{p} pending. Please pay by {d}.',
-              {
-                p: feeReminder.pending,
-                d: formatShortDate(feeReminder.dueDate, lang),
-              }
-            )}
-          </p>
-          <button
-            type="button"
-            onClick={() => setFeeDismissed(true)}
-            aria-label={t(lang, 'Dismiss')}
-            className="min-h-[44px] min-w-[44px] rounded-[10px] font-bold text-[var(--red)] hover:bg-[var(--redbg)] cursor-pointer shrink-0"
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[400px] rounded-[20px] border-2 border-[var(--red)] bg-[var(--card)] shadow-2xl p-6 text-center grid gap-3 relative"
           >
-            ✕
-          </button>
+            <button
+              type="button"
+              onClick={() => setFeeDismissed(true)}
+              aria-label={t(lang, 'Dismiss')}
+              className="absolute top-3 right-3 min-h-[40px] min-w-[40px] rounded-full font-bold text-[var(--red)] hover:bg-[var(--redbg)] cursor-pointer"
+            >
+              ✕
+            </button>
+            <div className="mx-auto w-14 h-14 rounded-full bg-[var(--redbg)] text-[var(--red)] flex items-center justify-center text-[28px] font-bold">
+              ₹
+            </div>
+            <h2 className="text-[22px] font-bold text-[var(--red)]">
+              {feeReminder.overdue
+                ? t(lang, 'Mess Fee Overdue')
+                : t(lang, 'Fee Reminder')}
+            </h2>
+            <p className="text-[28px] font-bold num">₹{feeReminder.pending}</p>
+            <p className="text-[15px] text-[var(--soft)]">
+              {t(
+                lang,
+                feeReminder.overdue
+                  ? 'Fee overdue: ₹{p} pending (was due {d}).'
+                  : 'Fee reminder: ₹{p} pending. Please pay by {d}.',
+                {
+                  p: feeReminder.pending,
+                  d: formatShortDate(feeReminder.dueDate, lang),
+                }
+              )}
+            </p>
+            <Button
+              variant="primary"
+              onClick={() => setFeeDismissed(true)}
+              className="w-full mt-1"
+            >
+              {t(lang, 'Got it')}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {menuOpen && !feeReminder?.pending && todayMenu && (todayMenu.lunch || todayMenu.dinner) && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={dismissMenuPopup}
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 cursor-pointer"
+        >
+          <div className="w-full max-w-[400px] rounded-[20px] border-2 border-[var(--sun)] bg-[var(--card)] shadow-2xl p-6 grid gap-3 relative">
+            <button
+              type="button"
+              onClick={dismissMenuPopup}
+              aria-label={t(lang, 'Dismiss')}
+              className="absolute top-3 right-3 min-h-[40px] min-w-[40px] rounded-full font-bold hover:bg-[var(--steel)] cursor-pointer"
+            >
+              ✕
+            </button>
+            <h2 className="text-[22px] font-bold">{t(lang, "Today's Menu")}</h2>
+            <div className="grid gap-2.5 text-[15px]">
+              {todayMenu.lunch && (
+                <div className="rounded-[12px] bg-[var(--steel)] p-3">
+                  <div className="font-bold text-[13px] text-[var(--soft)]">{t(lang, 'Lunch')}</div>
+                  <div className="font-medium mt-0.5">{todayMenu.lunch}</div>
+                </div>
+              )}
+              {todayMenu.dinner && (
+                <div className="rounded-[12px] bg-[var(--steel)] p-3">
+                  <div className="font-bold text-[13px] text-[var(--soft)]">{t(lang, 'Dinner')}</div>
+                  <div className="font-medium mt-0.5">{todayMenu.dinner}</div>
+                </div>
+              )}
+            </div>
+            <p className="text-[13px] text-[var(--soft)] text-center">
+              {t(lang, 'Tap anywhere to close')}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {menuOpen && Boolean(feeReminder?.pending) && feeDismissed && todayMenu && (todayMenu.lunch || todayMenu.dinner) && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={dismissMenuPopup}
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 cursor-pointer"
+        >
+          <div className="w-full max-w-[400px] rounded-[20px] border-2 border-[var(--sun)] bg-[var(--card)] shadow-2xl p-6 grid gap-3 relative">
+            <button
+              type="button"
+              onClick={dismissMenuPopup}
+              aria-label={t(lang, 'Dismiss')}
+              className="absolute top-3 right-3 min-h-[40px] min-w-[40px] rounded-full font-bold hover:bg-[var(--steel)] cursor-pointer"
+            >
+              ✕
+            </button>
+            <h2 className="text-[22px] font-bold">{t(lang, "Today's Menu")}</h2>
+            <div className="grid gap-2.5 text-[15px]">
+              {todayMenu.lunch && (
+                <div className="rounded-[12px] bg-[var(--steel)] p-3">
+                  <div className="font-bold text-[13px] text-[var(--soft)]">{t(lang, 'Lunch')}</div>
+                  <div className="font-medium mt-0.5">{todayMenu.lunch}</div>
+                </div>
+              )}
+              {todayMenu.dinner && (
+                <div className="rounded-[12px] bg-[var(--steel)] p-3">
+                  <div className="font-bold text-[13px] text-[var(--soft)]">{t(lang, 'Dinner')}</div>
+                  <div className="font-medium mt-0.5">{todayMenu.dinner}</div>
+                </div>
+              )}
+            </div>
+            <p className="text-[13px] text-[var(--soft)] text-center">
+              {t(lang, 'Tap anywhere to close')}
+            </p>
+          </div>
         </div>
       )}
 
@@ -320,7 +451,7 @@ export function TodayClient({
         <div className="mb-3">
           <h2>{t(lang, 'Next 7 days')}</h2>
           <p className="text-[var(--soft)] text-[15px]">
-            {t(lang, 'Once marked absent, only admin can change it.')}
+            {t(lang, 'Tap a meal to mark absent or withdraw before the deadline.')}
           </p>
         </div>
 
@@ -364,7 +495,7 @@ export function TodayClient({
                     <Button
                       key={m}
                       variant={isAbsent ? 'warn' : 'default'}
-                      disabled={isAbsent || pendingKeys.has(key)}
+                      disabled={pendingKeys.has(key)}
                       onClick={() => handleToggle(d, m)}
                       aria-label={t(
                         lang,

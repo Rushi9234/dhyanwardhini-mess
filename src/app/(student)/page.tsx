@@ -14,14 +14,15 @@ export default async function TodayPage() {
 
   const pending = Math.max(0, student.monthly_fee - student.fees_paid);
   const today = istToday();
-  let feeReminder: { pending: number; dueDate: string; overdue: boolean } | null = null;
+  let feeReminder: { pending: number; dueDate: string; overdue: boolean; daysLeft: number } | null = null;
   if (pending > 0 && student.fee_due_date) {
     const daysLeft = diffDays(today, student.fee_due_date);
-    if (daysLeft <= 2) {
+    if (daysLeft <= 3) {
       feeReminder = {
         pending,
         dueDate: student.fee_due_date,
         overdue: daysLeft < 0,
+        daysLeft,
       };
     }
   }

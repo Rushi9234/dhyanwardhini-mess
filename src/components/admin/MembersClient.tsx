@@ -444,6 +444,13 @@ export function MembersClient({
                 const overdue = Boolean(
                   pending > 0 && m.fee_due_date && m.fee_due_date < today
                 );
+                const daysUntilDue = m.fee_due_date
+                  ? Math.round(
+                      (Date.parse(m.fee_due_date + 'T00:00:00Z') -
+                        Date.parse(today + 'T00:00:00Z')) /
+                        86_400_000
+                    )
+                  : null;
                 return (
                   <div
                     key={m.id}
@@ -466,27 +473,48 @@ export function MembersClient({
                           </span>
                         )}
                       </div>
-                      <div className="text-[13px] text-[var(--soft)]">
-                        {m.room ? `${t(lang, 'Room {r}', { r: m.room })} · ` : ''}
-                        {t(lang, 'Joined')}: {formatShortDate(m.join_date, lang)}
-                        {m.phone ? ` · ${m.phone}` : ''}
-                      </div>
-                      <div className="text-[13px] text-[var(--soft)]">
-                        ₹{m.fees_paid} / ₹{m.monthly_fee}
-                        {pending > 0 && (
-                          <span className="text-[var(--red)] font-medium ml-1.5">
-                            ({t(lang, 'Fees pending')}: ₹{pending})
+                      {filter === 'pending' ? (
+                        <div className="text-[14px] text-[var(--soft)]">
+                          <span className="text-[var(--red)] font-bold">
+                            ₹{pending} {t(lang, 'pending')}
                           </span>
-                        )}
-                        {m.last_renewal_date && (
-                          <span className="ml-1.5">
-                            · {t(lang, 'Last renewal date')}: {formatShortDate(m.last_renewal_date, lang)}
-                          </span>
-                        )}
-                      </div>
+                          {m.fee_due_date && daysUntilDue !== null && (
+                            <span className="ml-2">
+                              · {t(lang, 'Due')}: {formatShortDate(m.fee_due_date, lang)} (
+                              {daysUntilDue < 0
+                                ? t(lang, '{n} days overdue', { n: Math.abs(daysUntilDue) })
+                                : daysUntilDue === 0
+                                ? t(lang, 'Due today')
+                                : t(lang, 'in {n} days', { n: daysUntilDue })}
+                              )
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <>
+                          <div className="text-[13px] text-[var(--soft)]">
+                            {m.room ? `${t(lang, 'Room {r}', { r: m.room })} · ` : ''}
+                            {t(lang, 'Joined')}: {formatShortDate(m.join_date, lang)}
+                            {m.phone ? ` · ${m.phone}` : ''}
+                          </div>
+                          <div className="text-[13px] text-[var(--soft)]">
+                            ₹{m.fees_paid} / ₹{m.monthly_fee}
+                            {pending > 0 && (
+                              <span className="text-[var(--red)] font-medium ml-1.5">
+                                ({t(lang, 'Fees pending')}: ₹{pending})
+                              </span>
+                            )}
+                            {m.last_renewal_date && (
+                              <span className="ml-1.5">
+                                · {t(lang, 'Last renewal date')}: {formatShortDate(m.last_renewal_date, lang)}
+                              </span>
+                            )}
+                          </div>
+                        </>
+                      )}
                     </div>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {pending > 0 && (
+                    {filter === 'pending' ? (
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <Button
                           variant="primary"
                           disabled={isPending}
@@ -494,36 +522,48 @@ export function MembersClient({
                         >
                           {t(lang, 'Mark paid')}
                         </Button>
-                      )}
-                      <Button onClick={() => openDetails(m)}>
-                        {t(lang, 'Details & history')}
-                      </Button>
-                      <Button
-                        onClick={() => {
-                          setEditing(m);
-                          setEditName(m.name);
-                          setEditRoom(m.room);
-                          setEditPhone(m.phone);
-                          setEditEmail(m.email);
-                          setEditMonthlyFee(String(m.monthly_fee));
-                          setEditFeesPaid(String(m.fees_paid));
-                          setEditDueDate(m.fee_due_date ?? '');
-                          setEditRenewalDate(m.last_renewal_date ?? '');
-                          setEditIsAdmin(m.is_admin);
-                        }}
-                      >
-                        {t(lang, 'Edit')}
-                      </Button>
-                      <Button onClick={() => handleToggleAdmin(m)}>
-                        {t(lang, m.is_admin ? 'Remove admin' : 'Make admin')}
-                      </Button>
-                      <Button onClick={() => handleResetPin(m)}>
-                        {t(lang, 'Reset PIN')}
-                      </Button>
-                      <Button variant="warn" onClick={() => setDeleting(m)}>
-                        {t(lang, 'Delete')}
-                      </Button>
-                    </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {pending > 0 && (
+                          <Button
+                            variant="primary"
+                            disabled={isPending}
+                            onClick={() => handleMarkPaid(m)}
+                          >
+                            {t(lang, 'Mark paid')}
+                          </Button>
+                        )}
+                        <Button onClick={() => openDetails(m)}>
+                          {t(lang, 'Details & history')}
+                        </Button>
+                        <Button
+                          onClick={() => {
+                            setEditing(m);
+                            setEditName(m.name);
+                            setEditRoom(m.room);
+                            setEditPhone(m.phone);
+                            setEditEmail(m.email);
+                            setEditMonthlyFee(String(m.monthly_fee));
+                            setEditFeesPaid(String(m.fees_paid));
+                            setEditDueDate(m.fee_due_date ?? '');
+                            setEditRenewalDate(m.last_renewal_date ?? '');
+                            setEditIsAdmin(m.is_admin);
+                          }}
+                        >
+                          {t(lang, 'Edit')}
+                        </Button>
+                        <Button onClick={() => handleToggleAdmin(m)}>
+                          {t(lang, m.is_admin ? 'Remove admin' : 'Make admin')}
+                        </Button>
+                        <Button onClick={() => handleResetPin(m)}>
+                          {t(lang, 'Reset PIN')}
+                        </Button>
+                        <Button variant="warn" onClick={() => setDeleting(m)}>
+                          {t(lang, 'Delete')}
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
