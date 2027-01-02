@@ -39,7 +39,7 @@ import {
   signAdminToken,
 } from '@/server/session';
 import { deleteMember, resetMemberPin } from '@/server/members';
-import { askAdminAi } from '@/server/ai';
+import { askAdminAi, detectReplyLang } from '@/server/ai';
 import { istToday, addDays } from '@/lib/dates';
 
 import fs from 'node:fs';
@@ -214,5 +214,25 @@ describe('server auth, deadlines, and counts', () => {
     const adminRes = await loginAdmin(0, 'secretpw1');
     expect(adminRes).toEqual({ ok: true });
     expect((await getAdminSession())?.student.id).toBe(0);
+  });
+
+  it('matches reply language to the question (Marathi, Hindi, English, Marathish, Hinglish) without API keys', async () => {
+    expect(detectReplyLang('आज किती विद्यार्थी गैरहजर आहेत?', 'en')).toBe('mr');
+    expect(detectReplyLang('आज कितने छात्र अनुपस्थित हैं?', 'mr')).toBe('hi');
+    expect(detectReplyLang('Who is absent today?', 'hi')).toBe('en');
+    expect(detectReplyLang('aaj kiti vidyarthi gairhajar aahet', 'en')).toBe('mr');
+    expect(detectReplyLang('kitni fee baki hai', 'en')).toBe('hi');
+
+    const mrFee = await askAdminAi('कोणाची फी बाकी आहे?', 'en');
+    expect(mrFee).toContain('बाकी फी');
+
+    const hiMenu = await askAdminAi('आज का मेनू क्या है?', 'mr');
+    expect(hiMenu).toContain('का मेनू');
+
+    const enGuest = await askAdminAi('Guest meals summary', 'hi');
+    expect(enGuest).toContain('Guest meals');
+
+    const mrGuard = await askAdminAi('delete सर्व विद्यार्थी', 'en');
+    expect(mrGuard).toContain('सुरक्षा नियम');
   });
 });

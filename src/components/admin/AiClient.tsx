@@ -78,6 +78,17 @@ export function AiClient({ lang }: { lang: Lang }) {
     setSpeaking(false);
   };
 
+  const detectVoiceLocale = (text: string): string => {
+    if (/[\u0900-\u097F]/.test(text)) {
+      if (/[ळॲऑ]|आहे|आहेत|किती|गैरहजर|विद्यार्थी|जेवण|दुपार|रात्री|पाहुण्यांचे|अहवाल|थकीत/.test(text)) {
+        return 'mr-IN';
+      }
+      return 'hi-IN';
+    }
+    if (/[a-zA-Z]/.test(text)) return 'en-IN';
+    return langToSpeechLocale(lang);
+  };
+
   const speakText = (text: string) => {
     if (!speakEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
       return;
@@ -85,7 +96,7 @@ export function AiClient({ lang }: { lang: Lang }) {
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = langToSpeechLocale(lang);
+      utter.lang = detectVoiceLocale(text);
       utter.rate = 1.0;
       utter.onstart = () => setSpeaking(true);
       utter.onend = () => setSpeaking(false);
